@@ -1,8 +1,12 @@
 import React, { useState } from 'react';
 import {
+  Calculator,
   ChefHat,
   Code2,
+  Home,
+  Info,
   LayoutDashboard,
+  LayoutGrid,
   Lock,
   LogOut,
   Menu,
@@ -11,6 +15,7 @@ import {
   Store,
   UserCheck,
   Utensils,
+  UtensilsCrossed,
   X,
 } from 'lucide-react';
 import { ROLE_META, ROLES } from '../../config/rbac.js';
@@ -18,7 +23,15 @@ import { useApp } from '../../context/AppContext.jsx';
 
 const IS_DEV_PREVIEW = Boolean(import.meta.env.BASE_URL?.includes('/preview'));
 
-export function Navbar({ onOpenTeamAuth }) {
+export const PUBLIC_TABS = [
+  { id: 'beranda', label: 'Beranda', shortLabel: 'Beranda', icon: Home },
+  { id: 'paket', label: 'Menu Paket', shortLabel: 'Paket', icon: LayoutGrid },
+  { id: 'additional', label: 'Additional Menu', shortLabel: 'Additional', icon: UtensilsCrossed },
+  { id: 'booking', label: 'Booking & Jadwal', shortLabel: 'Booking', icon: Calculator },
+  { id: 'info', label: 'Profil & FAQ', shortLabel: 'Profil', icon: Info },
+];
+
+export function Navbar({ activePublicTab = 'beranda', onSelectPublicTab, selectedStallCount = 0, onOpenTeamAuth }) {
   const {
     activeRole,
     activeView,
@@ -37,29 +50,18 @@ export function Navbar({ onOpenTeamAuth }) {
   const showDemoSwitcher = Boolean(featureFlags?.enableDemoQuickSwitch) || activeRole === ROLES.DEVELOPER;
   const showPortal = featureFlags?.enableClientPortal !== false;
 
-  const scrollToSection = (sectionId) => {
+  const handleSelectTab = (tabId) => {
     setMobileOpen(false);
     if (activeView !== 'showcase') {
       navigateView('showcase');
-      setTimeout(() => {
-        document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
-      }, 80);
-      return;
     }
-    document.getElementById(sectionId)?.scrollIntoView({ behavior: 'smooth' });
+    onSelectPublicTab?.(tabId);
   };
 
   const goTo = (view) => {
     setMobileOpen(false);
     navigateView(view);
   };
-
-  const sectionLinks = [
-    { id: 'hero-showcase-section', label: 'Showcase' },
-    { id: 'catalog-section', label: 'Katalog Menu' },
-    { id: 'booking-calculator-section', label: 'Kalkulator' },
-    ...(featureFlags?.enableFaqSection !== false ? [{ id: 'info-faq-section', label: 'Profil & FAQ' }] : []),
-  ];
 
   const staffLinks = [
     activeRole === ROLES.KITCHEN && { view: 'kitchen', label: 'Dapur', icon: ChefHat },
@@ -72,19 +74,10 @@ export function Navbar({ onOpenTeamAuth }) {
     activeRole === ROLES.DEVELOPER && { view: 'developer', label: 'Dev Config', icon: Code2 },
   ].filter(Boolean);
 
-  const portalButtonClass = (compact) =>
-    `inline-flex items-center justify-center gap-1.5 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
-      compact ? 'w-9 h-9' : 'px-3.5 h-9'
-    } ${
-      activeView === 'client-portal'
-        ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 shadow-sm'
-        : 'bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-amber-400/40'
-    }`;
-
   return (
-    <header className="no-print sticky top-0 z-40 shadow-lg border-b border-emerald-800/80 backdrop-blur-md bg-brand-dark/95 text-white">
+    <header className="no-print shrink-0 sticky top-0 z-40 shadow-md border-b border-emerald-800/80 backdrop-blur-md bg-brand-dark/95 text-white">
       {business?.announcementBanner && activeView === 'showcase' && !bannerDismissed && (
-        <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-emerald-950 text-[11px] sm:text-xs font-extrabold py-1.5 pl-4 pr-10 flex items-center justify-center gap-2 relative">
+        <div className="bg-gradient-to-r from-amber-400 via-amber-300 to-amber-500 text-emerald-950 text-[11px] font-extrabold py-1 pl-4 pr-10 flex items-center justify-center gap-2 relative">
           <Sparkles className="w-3.5 h-3.5 shrink-0" />
           <span className="truncate">{business.announcementBanner}</span>
           <button
@@ -98,51 +91,60 @@ export function Navbar({ onOpenTeamAuth }) {
         </div>
       )}
 
-      <div className="sc-container h-16 flex items-center justify-between gap-2 sm:gap-4">
+      <div className="sc-container h-14 sm:h-16 flex items-center justify-between gap-2 sm:gap-3">
         <button
           type="button"
-          onClick={() => goTo('showcase')}
-          className="flex items-center gap-2.5 sm:gap-3 text-left cursor-pointer group min-w-0"
+          onClick={() => handleSelectTab('beranda')}
+          className="flex items-center gap-2.5 text-left cursor-pointer group min-w-0 shrink-0"
         >
-          <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-600 flex items-center justify-center text-emerald-950 shadow-md shadow-amber-500/20 animate-glow shrink-0 group-hover:scale-105 transition-transform">
-            <Utensils className="w-4 h-4 sm:w-5 sm:h-5 stroke-[2.5]" />
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-300 via-amber-500 to-amber-600 flex items-center justify-center text-emerald-950 shadow-md shadow-amber-500/20 shrink-0 group-hover:scale-105 transition-transform">
+            <Utensils className="w-4 h-4 stroke-[2.5]" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-1.5 sm:gap-2">
-              <span className="font-extrabold text-base sm:text-lg leading-none tracking-tight text-white">
+            <div className="flex items-center gap-1.5">
+              <span className="font-extrabold text-sm sm:text-base leading-none tracking-tight text-white">
                 {brand?.shortName || 'SAJIAN'}
               </span>
-              <span className="text-amber-400 font-light leading-none tracking-wider sm:tracking-widest text-xs sm:text-sm">
+              <span className="text-amber-400 font-light leading-none tracking-wider text-xs">
                 {brand?.subName || 'CATERING'}
               </span>
               {IS_DEV_PREVIEW && (
-                <span className="shrink-0 whitespace-nowrap text-[9px] uppercase tracking-wider px-1.5 sm:px-2 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-extrabold">
-                  <span className="sm:hidden">Dev</span>
-                  <span className="hidden sm:inline">Dev Preview</span>
+                <span className="shrink-0 whitespace-nowrap text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-amber-400 text-emerald-950 font-extrabold">
+                  Dev
                 </span>
               )}
             </div>
-            {brand?.tagline && (
-              <p className="hidden xl:block mt-1 text-[11px] leading-none text-emerald-300/85 truncate max-w-[340px]">
-                {brand.tagline}
-              </p>
-            )}
           </div>
         </button>
 
-        <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-1">
-          {sectionLinks.map((link) => {
-            const isActive = link.id === 'hero-showcase-section' && activeView === 'showcase';
+        <nav aria-label="Navigasi Utama" className="hidden md:flex items-center gap-1 bg-black/20 p-1 rounded-xl border border-white/10">
+          {PUBLIC_TABS.map((tab) => {
+            const Icon = tab.icon;
+            const isActive = activeView === 'showcase' && activePublicTab === tab.id;
+            const showBadge = (tab.id === 'additional' || tab.id === 'booking') && selectedStallCount > 0;
             return (
               <button
-                key={link.id}
+                key={tab.id}
                 type="button"
-                onClick={() => scrollToSection(link.id)}
-                className={`px-3 h-9 rounded-lg text-xs font-semibold transition-colors cursor-pointer ${
-                  isActive ? 'bg-white/15 text-amber-300 font-bold' : 'text-emerald-100 hover:bg-white/10 hover:text-white'
+                aria-current={isActive ? 'page' : undefined}
+                onClick={() => handleSelectTab(tab.id)}
+                className={`inline-flex items-center gap-1.5 px-3 h-8 rounded-lg text-xs font-bold transition-all cursor-pointer whitespace-nowrap ${
+                  isActive
+                    ? 'bg-amber-400 text-emerald-950 shadow-sm'
+                    : 'text-emerald-100 hover:bg-white/10 hover:text-white'
                 }`}
               >
-                {link.label}
+                <Icon className="w-3.5 h-3.5" />
+                <span>{tab.label}</span>
+                {showBadge && (
+                  <span
+                    className={`px-1.5 py-0.2 rounded-full text-[10px] font-black tabular-nums ${
+                      isActive ? 'bg-emerald-950 text-amber-300' : 'bg-amber-400 text-emerald-950'
+                    }`}
+                  >
+                    {selectedStallCount}
+                  </span>
+                )}
               </button>
             );
           })}
@@ -150,13 +152,13 @@ export function Navbar({ onOpenTeamAuth }) {
 
         <div className="flex items-center gap-2 shrink-0">
           {isStaff && (
-            <div className="hidden md:flex items-center gap-1.5 pr-2 mr-1 border-r border-white/20">
+            <div className="hidden md:flex items-center gap-1.5 pr-2 mr-0.5 border-r border-white/20">
               {staffLinks.map(({ view, label, icon: Icon, count }) => (
                 <button
                   key={view}
                   type="button"
                   onClick={() => goTo(view)}
-                  className={`inline-flex items-center gap-1.5 px-3 h-9 rounded-lg text-xs font-bold cursor-pointer ${
+                  className={`inline-flex items-center gap-1.5 px-2.5 h-8 rounded-lg text-xs font-bold cursor-pointer ${
                     activeView === view ? 'bg-amber-400 text-emerald-950' : 'bg-white/15 text-white hover:bg-white/25'
                   }`}
                 >
@@ -172,7 +174,7 @@ export function Navbar({ onOpenTeamAuth }) {
                 onClick={logoutToClient}
                 title="Keluar ke Mode Klien"
                 aria-label="Keluar ke Mode Klien"
-                className="w-9 h-9 inline-flex items-center justify-center rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 cursor-pointer"
+                className="w-8 h-8 inline-flex items-center justify-center rounded-lg bg-rose-500/20 hover:bg-rose-500/40 text-rose-200 cursor-pointer"
               >
                 <LogOut className="w-3.5 h-3.5" />
               </button>
@@ -180,7 +182,15 @@ export function Navbar({ onOpenTeamAuth }) {
           )}
 
           {showPortal && (
-            <button type="button" onClick={() => goTo('client-portal')} className={portalButtonClass(false)}>
+            <button
+              type="button"
+              onClick={() => goTo('client-portal')}
+              className={`inline-flex items-center justify-center gap-1.5 px-3 h-8 rounded-xl text-xs font-extrabold transition-all cursor-pointer ${
+                activeView === 'client-portal'
+                  ? 'bg-gradient-to-r from-amber-400 to-amber-500 text-emerald-950 shadow-sm'
+                  : 'bg-emerald-900/90 hover:bg-emerald-800 text-amber-300 border border-amber-400/40'
+              }`}
+            >
               <UserCheck className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Portal Klien</span>
               <span className="sm:hidden">Portal</span>
@@ -202,16 +212,25 @@ export function Navbar({ onOpenTeamAuth }) {
       {mobileOpen && (
         <div className="md:hidden border-t border-white/10 bg-brand-dark animate-menu-drop">
           <div className="sc-container py-3 grid gap-1">
-            {sectionLinks.map((link) => (
-              <button
-                key={link.id}
-                type="button"
-                onClick={() => scrollToSection(link.id)}
-                className="text-left px-3 py-2.5 rounded-lg text-sm font-semibold text-emerald-50 hover:bg-white/10 cursor-pointer"
-              >
-                {link.label}
-              </button>
-            ))}
+            {PUBLIC_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activeView === 'showcase' && activePublicTab === tab.id;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => handleSelectTab(tab.id)}
+                  className={`flex items-center justify-between px-3 py-2.5 rounded-lg text-sm font-semibold cursor-pointer ${
+                    isActive ? 'bg-amber-400 text-emerald-950 font-extrabold' : 'text-emerald-50 hover:bg-white/10'
+                  }`}
+                >
+                  <span className="inline-flex items-center gap-2">
+                    <Icon className="w-4 h-4" />
+                    <span>{tab.label}</span>
+                  </span>
+                </button>
+              );
+            })}
             {isStaff ? (
               <div className="mt-2 pt-3 border-t border-white/10 grid grid-cols-2 gap-2">
                 {staffLinks.map(({ view, label, icon: Icon }) => (

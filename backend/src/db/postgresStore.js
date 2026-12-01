@@ -80,11 +80,7 @@ export function createPostgresStore(databaseUrl, { seedDemoOrders = true } = {})
     const { rows: stallRows } = await pool.query('SELECT COUNT(*)::int AS c FROM stalls');
     if (stallRows[0].c === 0) {
       for (const stall of INITIAL_STALLS) {
-        await pool.query(
-          `INSERT INTO stalls (id, name, price, hpp, description, is_active)
-           VALUES ($1, $2, $3, $4, $5, $6) ON CONFLICT (id) DO NOTHING`,
-          [stall.id, stall.name, stall.price, stall.hpp, stall.description, stall.isActive !== false]
-        );
+        await upsertStallAsync(stall);
       }
     }
 
@@ -108,6 +104,31 @@ export function createPostgresStore(databaseUrl, { seedDemoOrders = true } = {})
         );
       }
     }
+  }
+
+  async function upsertStallAsync(stall) {
+    const { rows } = await pool.query(
+      `INSERT INTO stalls (id, name, price, hpp, description, image_url, is_active)
+       VALUES ($1, $2, $3, $4, $5, $6, $7)
+       ON CONFLICT (id) DO UPDATE SET
+         name=EXCLUDED.name,
+         price=EXCLUDED.price,
+         hpp=EXCLUDED.hpp,
+         description=EXCLUDED.description,
+         image_url=EXCLUDED.image_url,
+         is_active=EXCLUDED.is_active
+       RETURNING *`,
+      [
+        stall.id,
+        stall.name,
+        Number(stall.price),
+        Number(stall.hpp || 0),
+        stall.description || '',
+        stall.imageUrl || '',
+        stall.isActive !== false,
+      ]
+    );
+    return mapStallRow(rows[0]);
   }
 
   async function upsertPackageAsync(pkg) {
@@ -323,6 +344,17 @@ export function createPostgresStore(databaseUrl, { seedDemoOrders = true } = {})
     async listStalls() {
       const { rows } = await pool.query('SELECT * FROM stalls ORDER BY id ASC');
       return rows.map(mapStallRow);
+    },
+    async getStall(id) {
+      const { rows } = await pool.query('SELECT * FROM stalls WHERE id = $1', [id]);
+      return mapStallRow(rows[0]);
+    },
+    async upsertStall(stall) {
+      return upsertStallAsync(stall);
+    },
+    async deleteStall(id) {
+      const res = await pool.query('DELETE FROM stalls WHERE id = $1', [id]);
+      return res.rowCount > 0;
     },
     async listOrders() {
       const { rows } = await pool.query('SELECT * FROM orders ORDER BY created_at DESC, id DESC');

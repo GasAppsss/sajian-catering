@@ -197,6 +197,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#1 Paket Paling Dicintai',
     category: 'Prasmanan',
     plateStyle: 'buffet',
+    imageUrl: 'images/menu/royal-buffet.jpg',
     accentTint: '#064E3B',
     price: 68000,
     hpp: 38000,
@@ -234,6 +235,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#2 Favorit Acara Korporat',
     category: 'Nasi Box',
     plateStyle: 'bento',
+    imageUrl: 'images/menu/nasi-kotak-executive.jpg',
     accentTint: '#92400E',
     price: 42000,
     hpp: 23500,
@@ -270,6 +272,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#3 Ikon Syukuran & Peresmian',
     category: 'Tumpeng',
     plateStyle: 'tumpeng',
+    imageUrl: 'images/menu/tumpeng-agung.jpg',
     accentTint: '#B45309',
     price: 48000,
     hpp: 26000,
@@ -307,6 +310,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#4 Primadona Live Cooking',
     category: 'Live Stall',
     plateStyle: 'roast',
+    imageUrl: 'images/menu/gubukan-kambing-guling.jpg',
     accentTint: '#047857',
     price: 58000,
     hpp: 33000,
@@ -344,6 +348,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#5 Favorit Gathering Keluarga',
     category: 'Prasmanan',
     plateStyle: 'buffet',
+    imageUrl: 'images/menu/prasmanan-sunda.jpg',
     accentTint: '#0F766E',
     price: 62000,
     hpp: 34500,
@@ -381,6 +386,7 @@ export const INITIAL_PACKAGES = [
     rankLabel: '#6 Pilihan Seminar & Rapat',
     category: 'Snack Box',
     plateStyle: 'snack',
+    imageUrl: 'images/menu/coffee-break-artisan.jpg',
     accentTint: '#7C2D12',
     price: 28000,
     hpp: 15500,
@@ -411,11 +417,11 @@ export const INITIAL_PACKAGES = [
 ];
 
 export const INITIAL_STALLS = [
-  { id: 'stall-zuppa', name: 'Zuppa Soup Creamy Puff', price: 22000, hpp: 11000, description: 'Sup krim ayam jamur jagung hangat berlapis puff pastry renyah keemasan.', isActive: true },
-  { id: 'stall-sate', name: 'Sate Ayam Madura & Lontong', price: 20000, hpp: 10500, description: '5 tusuk sate ayam dada/paha bumbu kacang sangrai kental & lontong daun.', isActive: true },
-  { id: 'stall-kambing', name: 'Pondokan Kambing Guling Live', price: 35000, hpp: 19500, description: 'Irisan kambing guling muda panggang di tempat lengkap dengan lontong & saus.', isActive: true },
-  { id: 'stall-gelato', name: 'Royal Gelato & Sorbet Bar', price: 18000, hpp: 9000, description: 'Pilihan gelato vanilla bean, Belgian chocolate, dan mango sorbet segar.', isActive: true },
-  { id: 'stall-bakso', name: 'Bakso Malang Komplit Kuah Kaldu', price: 19000, hpp: 9500, description: 'Bakso urat sapi, pangsit goreng, tahu isi, dan kuah kaldu tulang sumsum panas.', isActive: true },
+  { id: 'stall-zuppa', name: 'Zuppa Soup Creamy Puff', price: 22000, hpp: 11000, description: 'Sup krim ayam jamur jagung hangat berlapis puff pastry renyah keemasan.', imageUrl: 'images/addons/zuppa-soup.jpg', isActive: true },
+  { id: 'stall-sate', name: 'Sate Ayam Madura & Lontong', price: 20000, hpp: 10500, description: '5 tusuk sate ayam dada/paha bumbu kacang sangrai kental & lontong daun.', imageUrl: 'images/addons/sate-madura.jpg', isActive: true },
+  { id: 'stall-kambing', name: 'Pondokan Kambing Guling Live', price: 35000, hpp: 19500, description: 'Irisan kambing guling muda panggang di tempat lengkap dengan lontong & saus.', imageUrl: 'images/addons/kambing-guling-stall.jpg', isActive: true },
+  { id: 'stall-gelato', name: 'Royal Gelato & Sorbet Bar', price: 18000, hpp: 9000, description: 'Pilihan gelato vanilla bean, Belgian chocolate, dan mango sorbet segar.', imageUrl: 'images/addons/gelato-bar.jpg', isActive: true },
+  { id: 'stall-bakso', name: 'Bakso Malang Komplit Kuah Kaldu', price: 19000, hpp: 9500, description: 'Bakso urat sapi, pangsit goreng, tahu isi, dan kuah kaldu tulang sumsum panas.', imageUrl: 'images/addons/bakso-malang.jpg', isActive: true },
 ];
 
 export function buildInitialOrders() {

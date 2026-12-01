@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
-import { CheckCircle2 } from 'lucide-react';
-import { Footer } from './components/layout/Footer.jsx';
-import { Navbar } from './components/layout/Navbar.jsx';
+import { CheckCircle2, Lock, MapPin, Phone } from 'lucide-react';
+import { Navbar, PUBLIC_TABS } from './components/layout/Navbar.jsx';
 import { FloatingWhatsAppButton } from './components/shared/FloatingWhatsAppButton.jsx';
 import { OrderTrackerModal } from './components/shared/OrderTrackerModal.jsx';
 import { PackageDetailDrawer } from './components/shared/PackageDetailDrawer.jsx';
@@ -9,8 +8,8 @@ import { ROLES, SCOPES } from './config/rbac.js';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AdminDashboardView } from './features/admin/AdminDashboardView.jsx';
 import { StaffAuthPage } from './features/auth/StaffAuthPage.jsx';
+import { AdditionalMenuSection } from './features/client/AdditionalMenuSection.jsx';
 import { BookingCalculator } from './features/client/BookingCalculator.jsx';
-import { CapacityCalendar } from './features/client/CapacityCalendar.jsx';
 import { ClientPortalView } from './features/client/ClientPortalView.jsx';
 import { HeroShowcase } from './features/client/HeroShowcase.jsx';
 import { InfoAndFaqSection } from './features/client/InfoAndFaqSection.jsx';
@@ -25,6 +24,7 @@ function AppShell() {
     activeView,
     navigateView,
     hasScope,
+    config,
     packages,
     calendarDates,
     toastMessage,
@@ -34,10 +34,12 @@ function AppShell() {
   const firstAvailableDate =
     calendarDates.find((d) => d.status !== 'Penuh')?.dateStr || getDateOffset(3);
 
+  const [activePublicTab, setActivePublicTab] = useState('beranda');
   const [showcaseIdx, setShowcaseIdx] = useState(0);
   const [selectedPkgId, setSelectedPkgId] = useState(activePackages[0]?.id || 'pkg-1');
   const [pax, setPax] = useState(activePackages[0]?.minOrder || 50);
   const [eventDate, setEventDate] = useState(firstAvailableDate);
+  const [selectedStalls, setSelectedStalls] = useState({});
   const [formError, setFormError] = useState('');
 
   const [drawerPkg, setDrawerPkg] = useState(null);
@@ -48,10 +50,11 @@ function AppShell() {
     initialMode: 'login',
   });
 
+  const selectedStallCount = Object.values(selectedStalls).filter((s) => s?.selected).length;
+
   const openStaffAuthPage = (initialRole = ROLES.ADMIN, initialMode = 'login') => {
     setAuthPortalPreset({ initialRole, initialMode });
     navigateView('staff-login');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   useEffect(() => {
@@ -101,15 +104,85 @@ function AppShell() {
       setPax((prev) => (prev < (pkg.minOrder || 25) ? pkg.minOrder || 25 : prev));
     }
     navigateView('showcase');
-    setTimeout(() => {
-      document.getElementById('booking-calculator-section')?.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
+    setActivePublicTab('booking');
+  };
+
+  const handleToggleStall = (stallId) => {
+    setSelectedStalls((prev) => {
+      if (prev[stallId]?.selected) {
+        const next = { ...prev };
+        delete next[stallId];
+        return next;
+      }
+      return { ...prev, [stallId]: { selected: true, pax: Math.max(40, pax) } };
+    });
+  };
+
+  const handleStallPaxChange = (stallId, nextPax) => {
+    setSelectedStalls((prev) => ({
+      ...prev,
+      [stallId]: { selected: true, pax: Math.max(10, Number(nextPax) || 10) },
+    }));
   };
 
   const openPortalWithOrder = (order) => {
     if (order) setPortalOrder(order);
     navigateView('client-portal');
-    window.scrollTo({ top: 0, behavior: 'smooth' });
+  };
+
+  const isPublicShowcase = activeView === 'showcase';
+
+  const renderPublicTab = () => {
+    if (activePublicTab === 'paket') {
+      return (
+        <PackageCatalogSection
+          onSelectPackageForBooking={handleSelectPackageForBooking}
+          onOpenDetailDrawer={(pkg) => setDrawerPkg(pkg)}
+        />
+      );
+    }
+    if (activePublicTab === 'additional') {
+      return (
+        <AdditionalMenuSection
+          selectedStalls={selectedStalls}
+          defaultPax={pax}
+          onToggleStall={handleToggleStall}
+          onChangeStallPax={handleStallPaxChange}
+          onProceedToBooking={() => setActivePublicTab('booking')}
+        />
+      );
+    }
+    if (activePublicTab === 'booking') {
+      return (
+        <BookingCalculator
+          selectedPkgId={selectedPkgId}
+          onChangePkgId={setSelectedPkgId}
+          pax={pax}
+          onChangePax={setPax}
+          eventDate={eventDate}
+          onChangeEventDate={setEventDate}
+          selectedStalls={selectedStalls}
+          onToggleStall={handleToggleStall}
+          onChangeStallPax={handleStallPaxChange}
+          formError={formError}
+          onChangeFormError={setFormError}
+          onOrderCreated={(ord) => setPortalOrder(ord)}
+          onOpenClientPortal={openPortalWithOrder}
+          onOpenAdditionalTab={() => setActivePublicTab('additional')}
+        />
+      );
+    }
+    if (activePublicTab === 'info') {
+      return <InfoAndFaqSection onOpenTeamAuth={openStaffAuthPage} />;
+    }
+    return (
+      <HeroShowcase
+        activeIndex={showcaseIdx}
+        onSelectIndex={handleSelectShowcaseIndex}
+        onSelectPackageForBooking={handleSelectPackageForBooking}
+        onOpenCatalog={() => setActivePublicTab('paket')}
+      />
+    );
   };
 
   const renderMainView = () => {
@@ -133,36 +206,8 @@ function AppShell() {
     }
 
     return (
-      <main className="pb-16 min-w-0 w-full">
-        <HeroShowcase
-          activeIndex={showcaseIdx}
-          onSelectIndex={handleSelectShowcaseIndex}
-          onSelectPackageForBooking={handleSelectPackageForBooking}
-          onOpenTracker={() => setTrackerOpen(true)}
-          onOpenClientPortal={() => openPortalWithOrder(null)}
-        />
-        <PackageCatalogSection
-          onSelectPackageForBooking={handleSelectPackageForBooking}
-          onOpenDetailDrawer={(pkg) => setDrawerPkg(pkg)}
-        />
-        <CapacityCalendar
-          selectedDate={eventDate}
-          onSelectDate={setEventDate}
-          onErrorMessage={setFormError}
-        />
-        <BookingCalculator
-          selectedPkgId={selectedPkgId}
-          onChangePkgId={setSelectedPkgId}
-          pax={pax}
-          onChangePax={setPax}
-          eventDate={eventDate}
-          onChangeEventDate={setEventDate}
-          formError={formError}
-          onChangeFormError={setFormError}
-          onOrderCreated={(ord) => setPortalOrder(ord)}
-          onOpenClientPortal={openPortalWithOrder}
-        />
-        <InfoAndFaqSection />
+      <main className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0">
+        {renderPublicTab()}
       </main>
     );
   };
@@ -178,10 +223,11 @@ function AppShell() {
         {toastMessage && (
           <div
             role="status"
-            className="no-print fixed bottom-6 right-6 z-50 max-w-sm bg-brand-dark text-white px-4 py-3.5 rounded-2xl shadow-2xl border border-amber-400/60 flex items-center gap-3 animate-slide-in-right"
+            aria-live="polite"
+            className="no-print fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold animate-scale-in max-w-md"
           >
             <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-            <p className="text-sm font-medium">{toastMessage}</p>
+            <span>{toastMessage}</span>
           </div>
         )}
       </div>
@@ -189,43 +235,121 @@ function AppShell() {
   }
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-brand-bg text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950 flex flex-col justify-between">
-      <div className="min-w-0 w-full">
-        <Navbar
-          onOpenTeamAuth={(role = activeRole === ROLES.DEVELOPER ? ROLES.DEVELOPER : ROLES.ADMIN) =>
-            openStaffAuthPage(role, 'login')
-          }
-        />
-        {renderMainView()}
-      </div>
-
-      <Footer
-        onOpenTeamAuth={(role = ROLES.ADMIN) => openStaffAuthPage(role, 'login')}
+    <div
+      className={`${
+        isPublicShowcase ? 'min-h-[100dvh] md:h-[100dvh] md:overflow-hidden' : 'min-h-screen'
+      } flex flex-col overflow-x-clip bg-[#FAF8F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950`}
+    >
+      <Navbar
+        activePublicTab={activePublicTab}
+        onSelectPublicTab={setActivePublicTab}
+        selectedStallCount={selectedStallCount}
+        onOpenTeamAuth={openStaffAuthPage}
       />
 
-      {toastMessage && (
-        <div
-          role="status"
-          className="no-print fixed bottom-6 right-6 z-50 max-w-sm bg-brand-dark text-white px-4 py-3.5 rounded-2xl shadow-2xl border border-amber-400/60 flex items-center gap-3 animate-slide-in-right"
-        >
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-          <p className="text-sm font-medium">{toastMessage}</p>
-        </div>
+      {renderMainView()}
+
+      {isPublicShowcase && (
+        <>
+          {/* Compact 1-line Desktop Utility Bar (No Long Scrolling Footer) */}
+          <footer className="no-print hidden md:flex shrink-0 h-10 bg-brand-dark text-emerald-200 border-t border-white/10 items-center">
+            <div className="sc-container flex items-center justify-between gap-4 text-[11px]">
+              <div className="flex items-center gap-4 min-w-0">
+                <span className="font-bold text-white shrink-0">
+                  &copy; {new Date().getFullYear()} {config.brand?.name || 'SAJIAN CATERING'}
+                </span>
+                <span className="hidden lg:inline-flex items-center gap-1 text-emerald-200/80 truncate">
+                  <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span className="truncate">{config.business?.serviceArea}</span>
+                </span>
+                <span className="inline-flex items-center gap-1 text-emerald-200/90 shrink-0">
+                  <Phone className="w-3 h-3 text-amber-400 shrink-0" />
+                  <span>{config.business?.phoneDisplay}</span>
+                </span>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => openStaffAuthPage(ROLES.ADMIN)}
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 font-bold text-[11px] transition-all cursor-pointer shrink-0"
+              >
+                <Lock className="w-3 h-3" />
+                <span>Portal Internal Tim</span>
+              </button>
+            </div>
+          </footer>
+
+          {/* Mobile 5-Tab Bottom App Bar */}
+          <nav
+            aria-label="Navigasi Bawah"
+            className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-brand-dark/95 backdrop-blur-md border-t border-emerald-800/80 grid grid-cols-5 px-1 py-1.5 shadow-2xl"
+          >
+            {PUBLIC_TABS.map((tab) => {
+              const Icon = tab.icon;
+              const isActive = activePublicTab === tab.id;
+              const showBadge = (tab.id === 'additional' || tab.id === 'booking') && selectedStallCount > 0;
+              return (
+                <button
+                  key={tab.id}
+                  type="button"
+                  onClick={() => setActivePublicTab(tab.id)}
+                  className={`relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[10px] font-bold transition-all cursor-pointer ${
+                    isActive ? 'text-amber-300 bg-white/10' : 'text-emerald-200/80'
+                  }`}
+                >
+                  <Icon className="w-4 h-4" />
+                  <span className="truncate max-w-full px-0.5">{tab.shortLabel}</span>
+                  {showBadge && (
+                    <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-amber-400 text-emerald-950 text-[9px] font-black flex items-center justify-center">
+                      {selectedStallCount}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+        </>
       )}
+
+      {isPublicShowcase && <FloatingWhatsAppButton />}
 
       <PackageDetailDrawer
         pkg={drawerPkg}
         onClose={() => setDrawerPkg(null)}
-        onSelectPackage={handleSelectPackageForBooking}
+        onSelectPackage={(pkg) => {
+          setDrawerPkg(null);
+          handleSelectPackageForBooking(pkg);
+        }}
       />
 
-      <OrderTrackerModal
-        isOpen={trackerOpen}
-        onClose={() => setTrackerOpen(false)}
-        onOpenClientPortal={openPortalWithOrder}
-      />
+      <OrderTrackerModal isOpen={trackerOpen} onClose={() => setTrackerOpen(false)} />
 
-      {(activeView === 'showcase' || activeView === 'client-portal') && <FloatingWhatsAppButton />}
+      {toastMessage && (
+        <div
+          role="status"
+          aria-live="polite"
+          className="no-print fixed bottom-20 md:bottom-14 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold animate-scale-in max-w-md"
+        >
+          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+          <span>{toastMessage}</span>
+        </div>
+      )}
+
+      {activeRole !== ROLES.CLIENT && activeView === 'showcase' && (
+        <div className="no-print fixed bottom-20 md:bottom-14 left-5 z-40">
+          <button
+            type="button"
+            onClick={() =>
+              navigateView(
+                activeRole === ROLES.KITCHEN ? 'kitchen' : activeRole === ROLES.ADMIN ? 'admin' : 'developer'
+              )
+            }
+            className="px-4 py-2 rounded-full bg-brand-dark text-amber-300 border border-amber-400/50 text-xs font-extrabold shadow-xl cursor-pointer"
+          >
+            Kembali ke Dashboard {activeRole.toUpperCase()}
+          </button>
+        </div>
+      )}
     </div>
   );
 }

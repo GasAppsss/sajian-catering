@@ -148,6 +148,19 @@ export const OrderAdminPatchSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+const ImageUrlSchema = z
+  .string()
+  .trim()
+  .max(450000, 'Ukuran foto terlalu besar. Kompres foto di bawah 300 KB.')
+  .refine(
+    (val) =>
+      val === '' ||
+      /^https?:\/\/.+/i.test(val) ||
+      /^\/?images\/[a-zA-Z0-9/_\-.]+$/.test(val) ||
+      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
+    'Format foto harus URL http(s), path gambar lokal, atau unggahan JPEG/PNG/WebP.'
+  );
+
 export const PackageUpsertSchema = z.object({
   id: z.string().trim().min(1).optional(),
   name: z.string().trim().min(2).max(120),
@@ -156,7 +169,7 @@ export const PackageUpsertSchema = z.object({
   rankLabel: z.string().trim().max(60).optional().default('#Baru Rilis'),
   category: z.enum(['Prasmanan', 'Nasi Box', 'Tumpeng', 'Snack Box', 'Live Stall']),
   plateStyle: z.enum(['buffet', 'bento', 'tumpeng', 'roast', 'snack']).default('buffet'),
-  imageUrl: z.string().trim().url().or(z.literal('')).optional(),
+  imageUrl: ImageUrlSchema.optional().default(''),
   accentTint: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#064E3B'),
   price: z.coerce.number().int().min(1000).max(5000000),
   hpp: z.coerce.number().int().min(500).max(5000000),
@@ -171,6 +184,16 @@ export const PackageUpsertSchema = z.object({
   videoDuration: z.string().trim().max(20).optional().default('02:00'),
   videoHighlights: z.array(z.string().trim().max(140)).max(10).optional().default([]),
   items: z.array(z.string().trim().min(1).max(140)).min(1, 'Minimal 1 item menu').max(30),
+  isActive: z.boolean().optional().default(true),
+}).refine((d) => d.hpp < d.price, { message: 'HPP harus lebih kecil dari harga jual.', path: ['hpp'] });
+
+export const StallUpsertSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(2, 'Nama additional menu minimal 2 karakter').max(120),
+  price: z.coerce.number().int().min(1000).max(5000000),
+  hpp: z.coerce.number().int().min(500).max(5000000),
+  description: z.string().trim().min(3, 'Deskripsi minimal 3 karakter').max(300),
+  imageUrl: ImageUrlSchema.optional().default(''),
   isActive: z.boolean().optional().default(true),
 }).refine((d) => d.hpp < d.price, { message: 'HPP harus lebih kecil dari harga jual.', path: ['hpp'] });
 

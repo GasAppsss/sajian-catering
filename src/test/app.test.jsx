@@ -3,12 +3,12 @@ import React from 'react';
 import { beforeEach, describe, expect, it } from 'vitest';
 import App from '../App.jsx';
 
-describe('Sajian Catering Ultra-Clean Multi-POV Frontend', () => {
+describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   beforeEach(() => {
     localStorage.clear();
   });
 
-  it('renders rich animated Royal Emerald showcase with Sajian Catering WA CTA and migrates legacy Sarasa storage', () => {
+  it('renders 1-screen Beranda showcase with realistic dish photo, WA CTA, and migrates legacy Sarasa storage without stacking other sections', () => {
     localStorage.setItem(
       'sajian_v3_config',
       JSON.stringify({
@@ -20,26 +20,60 @@ describe('Sajian Catering Ultra-Clean Multi-POV Frontend', () => {
     expect(screen.getAllByText(/SAJIAN/i).length).toBeGreaterThan(0);
     expect(screen.queryByText(/SARASA/i)).not.toBeInTheDocument();
     expect(screen.getAllByText(/ROYAL BUFFET/i).length).toBeGreaterThan(0);
-    expect(screen.getByText('Katalog Paket Catering Pilihan')).toBeInTheDocument();
-    expect(screen.queryByText('Pengaturan Sistem & Kustomisasi Pengembang')).not.toBeInTheDocument();
-    expect(screen.queryByText('Kitchen Command Center')).not.toBeInTheDocument();
+
+    // 1-screen no-scroll check: Catalog & Booking are NOT stacked below Beranda initially
+    expect(screen.queryByText('Katalog Paket Catering Pilihan')).not.toBeInTheDocument();
+    expect(screen.queryByText('Kalkulator Estimasi Biaya & Formulir Booking')).not.toBeInTheDocument();
+
+    // Hero displays realistic photo
+    const heroImgs = screen.getAllByAltText('Royal Buffet Nusantara');
+    expect(heroImgs.length).toBeGreaterThan(0);
+    expect(heroImgs[0].getAttribute('src')).toContain('images/menu/royal-buffet.jpg');
+
+    // Official WA link intact
     const waLink = screen.getByRole('link', { name: /Konsultasi via WhatsApp/i });
     expect(waLink).toHaveAttribute('href', expect.stringContaining('wa.me/628569000604'));
   });
 
-  it('toggles mobile hamburger menu with section links', () => {
+  it('switches cleanly across all 5 single-screen tabs by clicking buttons without scrolling', () => {
+    render(<App />);
+
+    // Tab 2: Menu Paket
+    fireEvent.click(screen.getAllByRole('button', { name: /Menu Paket/i })[0]);
+    expect(screen.getByText('Katalog Paket Catering Pilihan')).toBeInTheDocument();
+    expect(screen.queryByText(/#1 Paket Paling Dicintai/i)).not.toBeInTheDocument();
+
+    // Tab 3: Additional Menu
+    fireEvent.click(screen.getAllByRole('button', { name: /Additional Menu/i })[0]);
+    expect(screen.getByText('Lengkapi Jamuan dengan Pondokan Favorit')).toBeInTheDocument();
+    const zuppaImg = screen.getByAltText('Zuppa Soup Creamy Puff');
+    expect(zuppaImg.getAttribute('src')).toContain('images/addons/zuppa-soup.jpg');
+
+    // Select an additional menu and proceed straight to Tab 4: Booking & Jadwal
+    fireEvent.click(screen.getAllByRole('button', { name: /Tambahkan ke Pesanan/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /Booking \(1 Dipilih/i }));
+    expect(screen.getByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
+    expect(screen.getByText(/Zuppa Soup Creamy Puff/i)).toBeInTheDocument();
+
+    // Tab 5: Profil & FAQ
+    fireEvent.click(screen.getAllByRole('button', { name: /Profil & FAQ/i })[0]);
+    expect(screen.getByText(/Standar Mutu & Dapur/i)).toBeInTheDocument();
+  });
+
+  it('toggles mobile hamburger menu with tab links', () => {
     render(<App />);
     const toggle = screen.getByRole('button', { name: /Buka menu/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: /Tutup menu/i })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('button', { name: 'Katalog Menu' }).length).toBeGreaterThan(1);
+    expect(screen.getAllByRole('button', { name: 'Menu Paket' }).length).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole('button', { name: /Tutup menu/i }));
-    expect(screen.getAllByRole('button', { name: 'Katalog Menu' }).length).toBe(1);
+    expect(screen.getAllByRole('button', { name: 'Menu Paket' }).length).toBe(1);
   });
 
-  it('opens slide-over package detail drawer and pre-selects package in booking calculator', () => {
+  it('opens slide-over package detail drawer from Menu Paket tab and jumps straight to Booking tab', () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Menu Paket/i })[0]);
     fireEvent.click(screen.getAllByRole('button', { name: /Detail Lengkap/i })[0]);
     expect(screen.getByText(/Komposisi Hidangan/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Informasi Alergen/i).length).toBeGreaterThan(0);
@@ -59,20 +93,42 @@ describe('Sajian Catering Ultra-Clean Multi-POV Frontend', () => {
     expect(screen.queryByText(/HPP/i)).not.toBeInTheDocument();
   });
 
-  it('allows Admin to login via full-screen portal and access Business Settings + Account Security while keeping Developer Console hidden', async () => {
+  it('allows Admin to login, add an Additional Menu with photo URL, and see it live in public Additional Menu tab', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Portal Internal Tim/i }));
     expect(screen.getByText(/Login Administrator Bisnis/i)).toBeInTheDocument();
-    expect(screen.queryByText(/Panduan Akun Preview/i)).not.toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'admin@sajiancatering.id' } });
     fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'Admin#2026' } });
     fireEvent.click(screen.getByRole('button', { name: /Masuk Dashboard Admin/i }));
 
     expect(await screen.findByRole('heading', { name: /Pusat Kendali/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Pengaturan Bisnis/i })).toBeInTheDocument();
-    expect(screen.getByRole('button', { name: /Keamanan & Akun/i })).toBeInTheDocument();
     expect(screen.queryByText('Pengaturan Sistem & Kustomisasi Pengembang')).not.toBeInTheDocument();
+
+    // Navigate to Katalog & Margin -> Additional Menu sub-tab
+    fireEvent.click(screen.getByRole('button', { name: /Katalog & Margin/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Additional Menu \(5\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tambah Additional Menu/i }));
+
+    // Switch photo uploader to URL mode and enter a photo URL
+    fireEvent.click(screen.getByRole('button', { name: /URL Gambar/i }));
+    fireEvent.change(screen.getByLabelText(/URL Foto Asli Additional Menu/i), {
+      target: { value: 'https://example.com/dimsum-live.jpg' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Contoh: Dimsum Artisan Live Steamer/i), {
+      target: { value: 'Dimsum Artisan Live Steamer' },
+    });
+    fireEvent.change(screen.getByPlaceholderText(/Jelaskan komposisi porsi/i), {
+      target: { value: 'Aneka dimsum kukus hangat disajikan langsung dari klakat bambu.' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Additional Menu/i }));
+
+    expect(await screen.findByText('Dimsum Artisan Live Steamer')).toBeInTheDocument();
+
+    // Switch to public Additional Menu tab via Navbar and verify live photo & title
+    fireEvent.click(screen.getByRole('button', { name: /^Additional Menu$/i }));
+    const addedImg = screen.getByAltText('Dimsum Artisan Live Steamer');
+    expect(addedImg).toHaveAttribute('src', 'https://example.com/dimsum-live.jpg');
   });
 
   it('gates Kitchen dashboard behind email/password authentication and enforces role scope', async () => {
@@ -104,8 +160,10 @@ describe('Sajian Catering Ultra-Clean Multi-POV Frontend', () => {
     expect(screen.getByText('Theme & Design Token Customizer')).toBeInTheDocument();
   });
 
-  it('validates short WhatsApp numbers cleanly inside BookingCalculator', () => {
+  it('validates short WhatsApp numbers cleanly inside BookingCalculator step 3', () => {
     render(<App />);
+    fireEvent.click(screen.getAllByRole('button', { name: /Booking & Jadwal/i })[0]);
+    fireEvent.click(screen.getByRole('button', { name: /3\. Data Pemesan/i }));
     fireEvent.change(screen.getByPlaceholderText(/Contoh: Ibu Siti Rahmawati/i), {
       target: { value: 'Budi Santoso' },
     });

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
+import { resolveMediaUrl } from '../../utils/media.js';
 import { TopDownPlateSVG } from '../ui/PlateIllustration.jsx';
 
 export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
@@ -62,16 +63,24 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
-            <div className="flex items-center gap-4 rounded-2xl bg-white border border-stone-200 p-4 shadow-sm">
-              {pkg.imageUrl ? (
+          <div className="p-6 space-y-5">
+            {pkg.imageUrl && (
+              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-amber-200/80 shadow-md bg-stone-100">
                 <img
-                  src={pkg.imageUrl}
+                  src={resolveMediaUrl(pkg.imageUrl)}
                   alt={pkg.name}
-                  className="w-24 h-24 rounded-2xl object-cover border border-amber-200 shadow-sm shrink-0"
+                  className="w-full h-full object-cover"
                 />
-              ) : (
-                <div className="animate-rotate-slow">
+                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
+                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-xs font-extrabold text-white bg-brand-dark/90 px-3 py-1 rounded-full border border-amber-400/40">
+                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> Foto Sajian Asli • Halal &amp; SLHS
+                </span>
+              </div>
+            )}
+
+            <div className="flex items-center gap-4 rounded-2xl bg-white border border-stone-200 p-4 shadow-sm">
+              {!pkg.imageUrl && (
+                <div className="animate-rotate-slow shrink-0">
                   <TopDownPlateSVG styleType={pkg.plateStyle} size="medium" />
                 </div>
               )}

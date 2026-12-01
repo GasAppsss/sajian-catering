@@ -3,24 +3,21 @@ import {
   AlertTriangle,
   ArrowRight,
   Award,
-  Calendar,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  FileText,
-  Flame,
+  LayoutGrid,
   Package,
   Play,
   ShieldCheck,
   ShoppingBag,
   Star,
   ThumbsUp,
-  UserCheck,
-  Utensils,
   X,
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah, getSplitTitle } from '../../utils/format.js';
+import { resolveMediaUrl } from '../../utils/media.js';
 import { Modal } from '../../components/ui/Modal.jsx';
 import { TopDownPlateSVG } from '../../components/ui/PlateIllustration.jsx';
 import { FloatingOrbs, MagneticButton } from '../../components/ui/Reveal.jsx';
@@ -29,8 +26,7 @@ export function HeroShowcase({
   activeIndex,
   onSelectIndex,
   onSelectPackageForBooking,
-  onOpenTracker,
-  onOpenClientPortal,
+  onOpenCatalog,
 }) {
   const { packages, likedIds, toggleLikePackage, config } = useApp();
   const activePackages = useMemo(() => packages.filter((p) => p.isActive !== false), [packages]);
@@ -58,92 +54,104 @@ export function HeroShowcase({
 
   if (!currentShowPkg) return null;
   const isLiked = Boolean(likedIds[currentShowPkg.id]);
+  const heroImageSrc = resolveMediaUrl(currentShowPkg.imageUrl);
 
   return (
     <section
       id="hero-showcase-section"
-      className="relative overflow-hidden bg-gradient-to-br from-[#F7F5F0] via-[#EFECE4] to-[#E5E0D4] border-b border-stone-200/80 flex flex-col"
+      className="relative h-full overflow-y-auto lg:overflow-hidden bg-gradient-to-br from-[#F7F5F0] via-[#EFECE4] to-[#E6E1D5] flex flex-col justify-between"
     >
       <FloatingOrbs />
-
-      <div className="pointer-events-none absolute top-0 right-14 hidden xl:flex flex-col items-center z-20 animate-float">
-        <div className="w-[2px] h-28 bg-stone-800/70" />
-        <div className="w-3 h-5 bg-amber-500 rounded-t-sm" />
-        <div className="w-12 h-16 bg-brand-dark rounded-t-full shadow-xl border-b-2 border-amber-400/60" />
-      </div>
 
       <div key={`ribbon-${animTriggerKey}`} className="pointer-events-none absolute inset-0 overflow-hidden z-0 animate-ribbon-arc">
         <svg viewBox="0 0 1440 800" fill="none" className="w-full h-full object-cover" preserveAspectRatio="xMidYMid slice">
           <defs>
             <linearGradient id="sajianArcGrad" x1="65%" y1="0%" x2="15%" y2="75%">
-              <stop offset="0%" stopColor={currentShowPkg.accentTint || '#064E3B'} stopOpacity="0.16" />
-              <stop offset="55%" stopColor="#D97706" stopOpacity="0.14" />
-              <stop offset="100%" stopColor={currentShowPkg.accentTint || '#064E3B'} stopOpacity="0.04" />
+              <stop offset="0%" stopColor={currentShowPkg.accentTint || '#064E3B'} stopOpacity="0.14" />
+              <stop offset="55%" stopColor="#D97706" stopOpacity="0.12" />
+              <stop offset="100%" stopColor={currentShowPkg.accentTint || '#064E3B'} stopOpacity="0.03" />
             </linearGradient>
           </defs>
           <path
             d="M 780 -80 C 660 180, 460 360, 260 390 C 140 408, 95 310, 150 220 C 220 110, 450 60, 560 -80 Z"
             fill="url(#sajianArcGrad)"
           />
-          <path d="M 720 -40 C 610 190, 440 340, 250 360" stroke="#D97706" strokeWidth="1.5" strokeDasharray="6 6" opacity="0.35" />
         </svg>
       </div>
 
-      <div className="hidden xl:flex flex-col items-center gap-2.5 absolute left-6 top-1/2 -translate-y-1/2 z-20">
-        {activePackages.map((p, idx) => (
-          <button
-            key={p.id}
-            type="button"
-            onClick={() => handleSelect(idx)}
-            aria-label={`Pilih ${p.name}`}
-            className={`rounded-full transition-all duration-300 cursor-pointer ${
-              idx === activeIndex ? 'w-2 h-7 bg-brand-primary shadow-sm' : 'w-2 h-2 bg-stone-400/70 hover:bg-amber-600'
-            }`}
-          />
-        ))}
-      </div>
-
-      <div className="sc-container pt-10 lg:pt-16 pb-4 relative z-10">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-8 items-center">
-          <div className="lg:col-span-4 flex items-center justify-center relative">
-            <div className="absolute w-72 h-72 sm:w-80 sm:h-80 rounded-full border border-amber-600/20 pointer-events-none animate-rotate-slow" />
+      <div className="sc-container flex-1 min-h-0 flex items-center py-4 lg:py-3 relative z-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 lg:gap-7 items-center w-full">
+          {/* Left: Realistic Editorial Dish Photography */}
+          <div className="lg:col-span-5 flex items-center justify-center relative">
             <div
               key={`plate-${animTriggerKey}`}
-              className="animate-plate-arc cursor-pointer hover:scale-[1.02] transition-transform"
               onClick={() => handleSelect(activeIndex + 1)}
-              title="Klik piring untuk memutar ke paket hidangan berikutnya"
+              title="Klik foto untuk melihat paket unggulan berikutnya"
+              className="group relative w-full max-w-[440px] cursor-pointer animate-card-reveal"
             >
-              <TopDownPlateSVG styleType={currentShowPkg.plateStyle || 'buffet'} size="large" />
+              {heroImageSrc ? (
+                <div className="relative aspect-[4/3] w-full rounded-[26px] overflow-hidden shadow-[0_24px_60px_rgba(6,78,59,0.22)] border-[3px] border-white/95 ring-1 ring-amber-400/40 bg-stone-200">
+                  <img
+                    src={heroImageSrc}
+                    alt={currentShowPkg.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/55 via-transparent to-black/15 pointer-events-none" />
+                  <div className="absolute top-3 left-3 flex items-center gap-1.5">
+                    <span className="px-2.5 py-1 rounded-full bg-brand-dark/90 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider backdrop-blur-sm border border-amber-400/40">
+                      {currentShowPkg.category}
+                    </span>
+                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-white/95 text-amber-800 text-[11px] font-black shadow-sm">
+                      <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                      {currentShowPkg.rating || '4.9'}
+                    </span>
+                  </div>
+                  <div className="absolute bottom-3 left-3 right-3 flex items-center justify-between gap-2 text-white">
+                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-black/50 backdrop-blur-md px-3 py-1 rounded-full border border-white/15">
+                      <ShieldCheck className="w-3.5 h-3.5 text-amber-400" />
+                      Halal MUI &amp; SLHS Certified
+                    </span>
+                    <span className="text-[10px] font-bold bg-white/90 text-brand-dark px-2.5 py-1 rounded-full shadow">
+                      {activeIndex + 1} / {activePackages.length}
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-center py-6">
+                  <TopDownPlateSVG styleType={currentShowPkg.plateStyle || 'buffet'} size="large" />
+                </div>
+              )}
             </div>
           </div>
 
-          <div className="lg:col-span-4 text-center lg:text-left flex flex-col items-center lg:items-start justify-center space-y-4">
+          {/* Center: Editorial Copy & Primary Actions */}
+          <div className="lg:col-span-4 text-center lg:text-left flex flex-col items-center lg:items-start justify-center space-y-3">
             <div
               key={`rank-${animTriggerKey}`}
               className="flex flex-wrap items-center justify-center lg:justify-start gap-2 animate-title-top"
             >
-              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-600/30 text-amber-900 text-xs font-bold">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-500/15 border border-amber-600/30 text-amber-900 text-[11px] font-bold">
                 <Award className="w-3.5 h-3.5 text-amber-600" />
                 <span>{currentShowPkg.rankLabel || '#1 Paket Pilihan Sajian'}</span>
               </span>
               {config?.brand?.badgeText && (
-                <span className="inline-flex items-center px-3 py-1 rounded-full bg-brand-dark text-amber-300 text-[10px] font-bold uppercase tracking-wider">
+                <span className="inline-flex items-center px-2.5 py-1 rounded-full bg-brand-dark text-amber-300 text-[10px] font-bold uppercase tracking-wider">
                   {config.brand.badgeText}
                 </span>
               )}
             </div>
 
-            <div className="overflow-hidden py-1">
+            <div className="overflow-hidden">
               <h1 className="leading-[1.06] tracking-tight">
                 <span
                   key={`line1-${animTriggerKey}`}
-                  className="block text-3xl sm:text-4xl xl:text-[42px] font-extralight text-stone-700 uppercase animate-title-top"
+                  className="block text-2xl sm:text-3xl xl:text-[34px] font-extralight text-stone-700 uppercase animate-title-top"
                 >
                   {splitTitle.line1}
                 </span>
                 <span
                   key={`line2-${animTriggerKey}`}
-                  className="block text-4xl sm:text-5xl xl:text-[50px] font-black text-brand-dark uppercase tracking-tight mt-1 animate-title-bottom"
+                  className="block text-3xl sm:text-4xl xl:text-[42px] font-black text-brand-dark uppercase tracking-tight mt-0.5 animate-title-bottom"
                 >
                   {splitTitle.line2}
                 </span>
@@ -154,59 +162,65 @@ export function HeroShowcase({
               key={`price-${animTriggerKey}`}
               className="flex flex-wrap items-center justify-center lg:justify-start gap-2 animate-card-reveal"
             >
-              <span className="px-3.5 py-1 rounded-xl bg-brand-dark text-amber-400 font-extrabold text-sm sm:text-base shadow-sm">
+              <span className="px-3.5 py-1 rounded-xl bg-brand-dark text-amber-400 font-extrabold text-sm sm:text-base shadow-sm tabular-nums">
                 {formatRupiah(currentShowPkg.price)}
                 <span className="text-xs font-normal text-emerald-200"> / pax</span>
               </span>
-              <span className="px-3 py-1 rounded-xl bg-white/85 border border-stone-300 text-stone-700 text-xs font-bold">
-                Min. Order {currentShowPkg.minOrder} Pax
-              </span>
-              <span className="px-2.5 py-1 rounded-xl bg-emerald-100 text-emerald-900 text-xs font-bold">
-                {currentShowPkg.category}
+              <span className="px-3 py-1 rounded-xl bg-white/90 border border-stone-300 text-stone-700 text-xs font-bold">
+                Min. {currentShowPkg.minOrder} Pax
               </span>
             </div>
 
             {currentShowPkg.servingNote && (
-              <p className="text-xs text-stone-600 font-medium">{currentShowPkg.servingNote}</p>
+              <p className="text-xs text-stone-600 font-medium max-w-md">{currentShowPkg.servingNote}</p>
             )}
 
-            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-3 pt-2">
-              {config?.featureFlags?.enableVideoPreview !== false && (
-                <MagneticButton
-                  type="button"
-                  onClick={() => setVideoModalPkg(currentShowPkg)}
-                  className="group inline-flex items-center gap-2.5 px-4 py-2.5 rounded-xl bg-white/90 hover:bg-white text-stone-800 border border-stone-300 shadow-sm hover:shadow font-bold text-xs sm:text-sm transition-all"
-                >
-                  <span className="w-7 h-7 rounded-lg bg-brand-dark text-amber-400 flex items-center justify-center group-hover:scale-110 transition-transform">
-                    <Play className="w-3.5 h-3.5 fill-current ml-0.5" />
-                  </span>
-                  <span>Detail Penyajian</span>
-                </MagneticButton>
-              )}
+            <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
               <MagneticButton
                 type="button"
                 onClick={() => onSelectPackageForBooking(currentShowPkg)}
-                className="inline-flex items-center gap-2.5 px-5 py-3 rounded-xl bg-brand-dark text-amber-300 font-extrabold text-xs sm:text-sm shadow-lg border border-amber-500/40 transition-all animate-glow"
+                className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-brand-dark text-amber-300 font-extrabold text-xs shadow-lg border border-amber-500/40 transition-all animate-glow whitespace-nowrap"
               >
-                <ShoppingBag className="w-4 h-4 text-amber-400" />
+                <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
                 <span>Pesan Paket Ini</span>
               </MagneticButton>
+
+              <button
+                type="button"
+                onClick={onOpenCatalog}
+                className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-xl bg-white/90 hover:bg-white text-brand-dark border border-stone-300 shadow-sm font-bold text-xs transition-all cursor-pointer whitespace-nowrap"
+              >
+                <LayoutGrid className="w-3.5 h-3.5 text-emerald-700" />
+                <span>Lihat Katalog</span>
+              </button>
+
+              {config?.featureFlags?.enableVideoPreview !== false && (
+                <button
+                  type="button"
+                  onClick={() => setVideoModalPkg(currentShowPkg)}
+                  className="inline-flex items-center gap-1.5 px-3 py-2.5 rounded-xl bg-amber-50 hover:bg-amber-100 text-amber-950 border border-amber-300/80 font-bold text-xs transition-all cursor-pointer whitespace-nowrap"
+                >
+                  <Play className="w-3 h-3 fill-current text-amber-700" />
+                  <span>Setup</span>
+                </button>
+              )}
             </div>
           </div>
 
-          <div className="lg:col-span-4 flex justify-center lg:justify-end">
-            <div className="w-full max-w-sm bg-white/90 backdrop-blur-xl rounded-[var(--sc-radius)] border border-white shadow-[0_20px_50px_rgba(6,78,59,0.08)] p-5 sm:p-6 space-y-4">
+          {/* Right: Compact Interactive Details Card */}
+          <div className="lg:col-span-3 flex justify-center lg:justify-end">
+            <div className="w-full max-w-sm bg-white/92 backdrop-blur-xl rounded-2xl border border-white shadow-[0_18px_45px_rgba(6,78,59,0.08)] p-4 sm:p-5 space-y-3">
               <div className="grid grid-cols-3 border-b border-stone-200/80">
                 {[
-                  { id: 'overview', label: 'Overview' },
+                  { id: 'overview', label: 'Chef' },
                   { id: 'ingredients', label: `Menu (${currentShowPkg.items?.length || 0})` },
-                  { id: 'specs', label: 'Perlengkapan' },
+                  { id: 'specs', label: 'Fasilitas' },
                 ].map((tab) => (
                   <button
                     key={tab.id}
                     type="button"
                     onClick={() => setRightCardTab(tab.id)}
-                    className={`text-xs sm:text-[13px] font-bold pb-3 transition-all relative cursor-pointer text-center truncate ${
+                    className={`text-xs font-bold pb-2.5 transition-all relative cursor-pointer text-center truncate ${
                       rightCardTab === tab.id ? 'text-brand-dark' : 'text-stone-400 hover:text-stone-700'
                     }`}
                   >
@@ -220,26 +234,17 @@ export function HeroShowcase({
 
               <div key={`card-${animTriggerKey}-${rightCardTab}`} className="animate-card-reveal">
                 {rightCardTab === 'overview' && (
-                  <div className="space-y-4">
-                    <div className="flex items-center gap-4">
-                      <div className="w-18 h-18 p-3 rounded-2xl bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600 text-emerald-950 flex flex-col items-center justify-center shadow-lg shrink-0">
-                        <span className="text-2xl font-black leading-none">{currentShowPkg.rating || '4.9'}</span>
-                        <Star className="w-4 h-4 fill-emerald-950 text-emerald-950 mt-1" />
-                      </div>
-                      <div>
-                        <h3 className="text-base font-extrabold text-brand-dark leading-snug">{currentShowPkg.chefName}</h3>
-                        <p className="text-xs font-medium text-amber-800">{currentShowPkg.chefTitle}</p>
-                        <span className="inline-flex items-center gap-1 text-[11px] text-emerald-800 font-semibold mt-1">
-                          <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Halal MUI &amp; SLHS Certified
-                        </span>
-                      </div>
+                  <div className="space-y-3">
+                    <div>
+                      <h3 className="text-sm font-extrabold text-brand-dark leading-snug">{currentShowPkg.chefName}</h3>
+                      <p className="text-[11px] font-semibold text-amber-800">{currentShowPkg.chefTitle}</p>
                     </div>
-                    <p className="text-xs sm:text-sm text-stone-600 leading-relaxed">{currentShowPkg.chefQuote}</p>
+                    <p className="text-xs text-stone-600 leading-relaxed line-clamp-4">{currentShowPkg.chefQuote}</p>
                     <div className="pt-2 flex items-center justify-between border-t border-stone-100">
                       <button
                         type="button"
                         onClick={() => toggleLikePackage(currentShowPkg.id)}
-                        className={`inline-flex items-center gap-2 px-3.5 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                        className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
                           isLiked
                             ? 'bg-brand-primary text-amber-300 shadow-sm'
                             : 'bg-stone-100 hover:bg-amber-100/70 text-stone-700'
@@ -251,7 +256,7 @@ export function HeroShowcase({
                       <button
                         type="button"
                         onClick={() => setRightCardTab('ingredients')}
-                        className="text-xs font-bold text-emerald-800 hover:text-amber-700 flex items-center gap-1 cursor-pointer"
+                        className="text-xs font-bold text-emerald-800 hover:text-amber-700 flex items-center gap-0.5 cursor-pointer"
                       >
                         <span>Lihat Lauk</span>
                         <ChevronRight className="w-3.5 h-3.5" />
@@ -261,54 +266,48 @@ export function HeroShowcase({
                 )}
 
                 {rightCardTab === 'ingredients' && (
-                  <div className="space-y-3">
-                    <p className="text-xs font-bold uppercase tracking-wider text-stone-400">Komposisi Hidangan:</p>
-                    <ul className="space-y-1.5 max-h-48 overflow-y-auto pr-1">
+                  <div className="space-y-2.5">
+                    <ul className="space-y-1 max-h-40 overflow-y-auto pr-1">
                       {(currentShowPkg.items || []).map((item, i) => (
                         <li
                           key={i}
-                          className="text-xs text-stone-700 flex items-center gap-2 bg-stone-50 px-3 py-1.5 rounded-xl border border-stone-200/70"
+                          className="text-[11px] text-stone-700 flex items-center gap-1.5 bg-stone-50 px-2.5 py-1.5 rounded-lg border border-stone-200/70"
                         >
-                          <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600 shrink-0" />
-                          <span className="font-medium">{item}</span>
+                          <CheckCircle2 className="w-3 h-3 text-emerald-600 shrink-0" />
+                          <span className="font-medium truncate">{item}</span>
                         </li>
                       ))}
                     </ul>
                     <button
                       type="button"
                       onClick={() => onSelectPackageForBooking(currentShowPkg)}
-                      className="w-full py-2.5 px-4 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
+                      className="w-full py-2 px-3 rounded-xl bg-amber-500 hover:bg-amber-400 text-emerald-950 font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-sm cursor-pointer"
                     >
-                      <span>Hitung Estimasi {currentShowPkg.name}</span>
+                      <span>Hitung Estimasi</span>
                       <ArrowRight className="w-3.5 h-3.5" />
                     </button>
                   </div>
                 )}
 
                 {rightCardTab === 'specs' && (
-                  <div className="space-y-3">
-                    <div>
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-stone-400 mb-1.5">
-                        Perlengkapan Termasuk:
-                      </p>
-                      <ul className="space-y-1.5">
-                        {(currentShowPkg.equipment || []).map((eq, i) => (
-                          <li key={i} className="text-xs text-stone-700 flex items-center gap-2">
-                            <Package className="w-3.5 h-3.5 text-emerald-700 shrink-0" />
-                            <span>{eq}</span>
-                          </li>
-                        ))}
-                      </ul>
-                    </div>
+                  <div className="space-y-2.5">
+                    <ul className="space-y-1.5 max-h-28 overflow-y-auto pr-1">
+                      {(currentShowPkg.equipment || []).map((eq, i) => (
+                        <li key={i} className="text-[11px] text-stone-700 flex items-start gap-1.5">
+                          <Package className="w-3.5 h-3.5 text-emerald-700 shrink-0 mt-0.5" />
+                          <span>{eq}</span>
+                        </li>
+                      ))}
+                    </ul>
                     <div className="pt-2 border-t border-stone-100">
-                      <p className="text-[11px] font-bold uppercase tracking-wider text-amber-700 mb-1.5 flex items-center gap-1">
-                        <AlertTriangle className="w-3.5 h-3.5" /> Catatan Alergen:
+                      <p className="text-[10px] font-bold uppercase tracking-wider text-amber-700 mb-1 flex items-center gap-1">
+                        <AlertTriangle className="w-3 h-3" /> Alergen:
                       </p>
-                      <div className="flex flex-wrap gap-1.5">
+                      <div className="flex flex-wrap gap-1">
                         {(currentShowPkg.allergens?.length ? currentShowPkg.allergens : ['Bebas alergen umum']).map((al) => (
                           <span
                             key={al}
-                            className="text-[11px] font-semibold bg-amber-50 border border-amber-200 text-amber-900 px-2.5 py-0.5 rounded-full"
+                            className="text-[10px] font-semibold bg-amber-50 border border-amber-200 text-amber-900 px-2 py-0.5 rounded-full"
                           >
                             {al}
                           </span>
@@ -323,54 +322,68 @@ export function HeroShowcase({
         </div>
       </div>
 
-      <div className="sc-container pt-6 pb-8 relative z-20">
-        <div className="flex items-center gap-2 sm:gap-4">
+      {/* Bottom Interactive Photo Carousel Strip */}
+      <div className="sc-container pb-3 pt-1 relative z-20 shrink-0">
+        <div className="max-w-5xl mx-auto flex items-center gap-2 sm:gap-3">
           <button
             type="button"
             aria-label="Paket sebelumnya"
             onClick={() => handleSelect(activeIndex - 1)}
-            className="hidden sm:flex shrink-0 w-10 h-10 rounded-full bg-white/90 hover:bg-brand-dark text-stone-700 hover:text-amber-400 border border-stone-300 shadow-sm items-center justify-center transition-all cursor-pointer"
+            className="hidden sm:flex shrink-0 w-9 h-9 rounded-full bg-white/90 hover:bg-brand-dark text-stone-700 hover:text-amber-400 border border-stone-300 shadow-sm items-center justify-center transition-all cursor-pointer"
           >
-            <ChevronLeft className="w-5 h-5" />
+            <ChevronLeft className="w-4 h-4" />
           </button>
-          <div className="flex-1 min-w-0 flex items-stretch lg:justify-center gap-3 overflow-x-auto pt-4 pb-3 px-1 no-scrollbar snap-x snap-mandatory">
+
+          <div className="flex-1 min-w-0 flex items-stretch justify-start gap-2 overflow-x-auto py-1.5 px-1 no-scrollbar snap-x snap-mandatory">
             {activePackages.map((pkg, idx) => {
               const isActive = idx === activeIndex;
+              const thumbSrc = resolveMediaUrl(pkg.imageUrl);
               return (
                 <button
                   key={pkg.id}
                   type="button"
                   onClick={() => handleSelect(idx)}
-                  className={`group relative snap-start shrink-0 w-[132px] sm:w-[148px] flex flex-col items-center text-center transition-all duration-300 px-3 pt-3 pb-3 rounded-2xl cursor-pointer ${
+                  className={`group relative snap-start shrink-0 w-[148px] lg:flex-1 lg:min-w-[138px] flex items-center gap-2 text-left transition-all duration-300 p-1.5 rounded-2xl cursor-pointer ${
                     isActive
-                      ? 'bg-white shadow-xl border-2 border-amber-400 -translate-y-2'
-                      : 'bg-white/50 hover:bg-white/90 border-2 border-transparent hover:border-stone-200'
+                      ? 'bg-white shadow-lg border-2 border-amber-400 -translate-y-0.5'
+                      : 'bg-white/65 hover:bg-white border-2 border-transparent hover:border-stone-200'
                   }`}
                 >
-                  <div className={`transition-transform duration-500 ${isActive ? 'scale-110 rotate-12' : 'group-hover:scale-105'}`}>
-                    <TopDownPlateSVG styleType={pkg.plateStyle} size="small" />
+                  {thumbSrc ? (
+                    <img
+                      src={thumbSrc}
+                      alt={pkg.name}
+                      className="w-10 h-10 rounded-xl object-cover shrink-0 border border-stone-200"
+                    />
+                  ) : (
+                    <div className="w-10 h-10 flex items-center justify-center shrink-0">
+                      <TopDownPlateSVG styleType={pkg.plateStyle} size="small" />
+                    </div>
+                  )}
+                  <div className="min-w-0">
+                    <span
+                      className={`block text-[11px] leading-tight line-clamp-2 ${
+                        isActive ? 'font-extrabold text-brand-dark' : 'font-semibold text-stone-700'
+                      }`}
+                    >
+                      {pkg.name}
+                    </span>
+                    <span className={`block mt-0.5 text-[10px] font-bold tabular-nums ${isActive ? 'text-amber-700' : 'text-stone-500'}`}>
+                      {formatRupiah(pkg.price)}
+                    </span>
                   </div>
-                  <span
-                    className={`mt-2.5 h-8 flex items-center justify-center text-xs leading-tight ${
-                      isActive ? 'font-extrabold text-brand-dark' : 'font-medium text-stone-600'
-                    }`}
-                  >
-                    <span className="line-clamp-2">{pkg.name}</span>
-                  </span>
-                  <span className={`mt-1 text-[11px] font-bold tabular-nums ${isActive ? 'text-amber-700' : 'text-stone-500'}`}>
-                    {formatRupiah(pkg.price)}
-                  </span>
                 </button>
               );
             })}
           </div>
+
           <button
             type="button"
             aria-label="Paket berikutnya"
             onClick={() => handleSelect(activeIndex + 1)}
-            className="hidden sm:flex shrink-0 w-10 h-10 rounded-full bg-white/90 hover:bg-brand-dark text-stone-700 hover:text-amber-400 border border-stone-300 shadow-sm items-center justify-center transition-all cursor-pointer"
+            className="hidden sm:flex shrink-0 w-9 h-9 rounded-full bg-white/90 hover:bg-brand-dark text-stone-700 hover:text-amber-400 border border-stone-300 shadow-sm items-center justify-center transition-all cursor-pointer"
           >
-            <ChevronRight className="w-5 h-5" />
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>
@@ -400,10 +413,16 @@ export function HeroShowcase({
               </button>
             </div>
             <div className="p-6 space-y-5">
-              <div className="rounded-2xl bg-black/25 border border-white/15 p-5 flex flex-col sm:flex-row items-center gap-5">
-                <div className="animate-rotate-slow">
+              <div className="rounded-2xl bg-black/25 border border-white/15 p-4 flex flex-col sm:flex-row items-center gap-4">
+                {videoModalPkg.imageUrl ? (
+                  <img
+                    src={resolveMediaUrl(videoModalPkg.imageUrl)}
+                    alt={videoModalPkg.name}
+                    className="w-28 h-24 rounded-xl object-cover border border-amber-400/40 shrink-0"
+                  />
+                ) : (
                   <TopDownPlateSVG styleType={videoModalPkg.plateStyle} size="small" />
-                </div>
+                )}
                 <div className="space-y-1 text-center sm:text-left">
                   <span className="inline-block text-[10px] font-bold uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-brand-accent text-brand-dark">
                     Kurasi Eksklusif

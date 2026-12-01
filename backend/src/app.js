@@ -31,6 +31,7 @@ import {
   PackageUpsertSchema,
   ResetPasswordSchema,
   RotateRecoveryKeySchema,
+  StallUpsertSchema,
   VerifyResetCodeSchema,
 } from './security/schemas.js';
 import {
@@ -87,7 +88,7 @@ export function createApp({ config, store }) {
   app.use(helmet());
   app.use(cors(corsOptions));
   app.options('*', cors(corsOptions));
-  app.use(express.json({ limit: '512kb' }));
+  app.use(express.json({ limit: '2mb' }));
 
   // Ensure DB schema and seed exist (serverless cold-start safe).
   app.use(async (_req, _res, next) => {
@@ -808,6 +809,63 @@ export function createApp({ config, store }) {
         action: 'PACKAGE_DELETED',
         targetId: req.params.id,
         summary: `Paket ${req.params.id} dihapus dari katalog`,
+      });
+      return res.json({ ok: true });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.post('/api/admin/stalls', requireAuth, requireScope(SCOPES.CATALOG_MANAGE), async (req, res, next) => {
+    try {
+      const parsed = StallUpsertSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ error: formatZodError(parsed.error) });
+      }
+      const id = parsed.data.id || `stall-${Date.now()}`;
+      const saved = await store.upsertStall({ ...parsed.data, id });
+      await store.addAuditLog({
+        actorRole: req.user.role,
+        action: 'STALL_SAVED',
+        targetId: saved.id,
+        summary: `Additional menu "${saved.name}" disimpan ke katalog`,
+      });
+      return res.status(201).json({ stall: saved });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.put('/api/admin/stalls/:id', requireAuth, requireScope(SCOPES.CATALOG_MANAGE), async (req, res, next) => {
+    try {
+      const parsed = StallUpsertSchema.safeParse({ ...req.body, id: req.params.id });
+      if (!parsed.success) {
+        return res.status(400).json({ error: formatZodError(parsed.error) });
+      }
+      const saved = await store.upsertStall({ ...parsed.data, id: req.params.id });
+      await store.addAuditLog({
+        actorRole: req.user.role,
+        action: 'STALL_UPDATED',
+        targetId: saved.id,
+        summary: `Additional menu "${saved.name}" diperbarui`,
+      });
+      return res.json({ stall: saved });
+    } catch (err) {
+      return next(err);
+    }
+  });
+
+  app.delete('/api/admin/stalls/:id', requireAuth, requireScope(SCOPES.CATALOG_MANAGE), async (req, res, next) => {
+    try {
+      const deleted = await store.deleteStall(req.params.id);
+      if (!deleted) {
+        return res.status(404).json({ error: 'Additional menu tidak ditemukan.' });
+      }
+      await store.addAuditLog({
+        actorRole: req.user.role,
+        action: 'STALL_DELETED',
+        targetId: req.params.id,
+        summary: `Additional menu ${req.params.id} dihapus dari katalog`,
       });
       return res.json({ ok: true });
     } catch (err) {

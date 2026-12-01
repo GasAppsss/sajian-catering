@@ -57,6 +57,7 @@ CREATE TABLE IF NOT EXISTS stalls (
   price INTEGER NOT NULL,
   hpp INTEGER NOT NULL,
   description TEXT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
   is_active BOOLEAN NOT NULL DEFAULT TRUE
 );
 
@@ -105,6 +106,7 @@ CREATE TABLE IF NOT EXISTS audit_logs (
 CREATE INDEX IF NOT EXISTS idx_audit_logs_created_at ON audit_logs(created_at DESC);
 
 ALTER TABLE packages ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
+ALTER TABLE stalls ADD COLUMN IF NOT EXISTS image_url TEXT NOT NULL DEFAULT '';
 
 -- Enforce Supabase/PostgreSQL Row Level Security so public anon PostgREST access is denied by default.
 ALTER TABLE staff_credentials ENABLE ROW LEVEL SECURITY;
