@@ -519,10 +519,57 @@ export function buildInitialOrders() {
   ];
 }
 
+export const INITIAL_DISPLAY_SETTINGS = {
+  frameStyle: 'plate-round',
+  plateRim: 'porcelain-gold',
+  showOrbitRing: true,
+};
+
+export const INITIAL_CHEFS = [
+  {
+    id: 'chef-feny',
+    name: 'Chef Feny Maharani',
+    title: 'Executive Nusantara Culinary Director',
+    specialty: 'Prasmanan Keraton & Masakan Sunda',
+    quote:
+      'Setiap hidangan diracik dari rempah segar pilihan dengan proses pemasakan lambat agar cita rasa autentik Nusantara terjaga hingga meja jamuan Anda.',
+    photoUrl: '',
+  },
+  {
+    id: 'chef-adin',
+    name: 'Chef Adin Salman',
+    title: 'Head of Bento & Corporate Gastronomy',
+    specialty: 'Nasi Kotak Executive & Coffee Break Artisan',
+    quote:
+      'Komposisi gizi seimbang, kebersihan berstandar SLHS, dan kemasan premium yang menjaga aroma serta tekstur lauk tetap sempurna saat disantap.',
+    photoUrl: '',
+  },
+  {
+    id: 'chef-reza',
+    name: 'Chef Reza Prakoso',
+    title: 'Traditional Heritage & Carving Specialist',
+    specialty: 'Tumpeng Agung & Dekorasi Kuliner Tradisional',
+    quote:
+      'Menghadirkan simbol syukur yang anggun melalui racikan nasi kuning kunyit peras asli dan seni ukir garnish sayuran buatan tangan.',
+    photoUrl: '',
+  },
+  {
+    id: 'chef-semy',
+    name: 'Chef K Semy',
+    title: 'Master Grill & Live Stall Specialist',
+    specialty: 'Kambing Guling & Live Cooking Pondokan',
+    quote:
+      'Teknik marinasi 12 rempah dan pemanggangan langsung di lokasi menghadirkan aroma serta kelembutan daging yang tak terlupakan bagi tamu undangan.',
+    photoUrl: '',
+  },
+];
+
 export function buildDefaultAppConfig() {
   return {
     brand: { ...INITIAL_BRAND },
     business: { ...INITIAL_BUSINESS },
+    displaySettings: { ...INITIAL_DISPLAY_SETTINGS },
+    chefs: structuredClone(INITIAL_CHEFS),
     themeTokens: { ...INITIAL_THEME_TOKENS },
     featureFlags: { ...INITIAL_FEATURE_FLAGS },
     companyProfile: structuredClone(INITIAL_COMPANY_PROFILE),

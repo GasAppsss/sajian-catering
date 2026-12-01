@@ -163,6 +163,11 @@ export function hydrateSanitizedConfig() {
     ...saved,
     brand,
     business,
+    displaySettings: {
+      ...defaults.displaySettings,
+      ...(saved.displaySettings || {}),
+    },
+    chefs: Array.isArray(saved.chefs) && saved.chefs.length > 0 ? saved.chefs : defaults.chefs,
   };
 }
 
@@ -1089,9 +1094,15 @@ export function AppProvider({ children }) {
       }
       setConfig((prev) => ({
         ...prev,
+        brand: payload.brand ? { ...prev.brand, ...payload.brand } : prev.brand,
         business: payload.business ?? prev.business,
+        displaySettings: payload.displaySettings
+          ? { ...prev.displaySettings, ...payload.displaySettings }
+          : prev.displaySettings,
+        chefs: payload.chefs ?? prev.chefs,
         faq: payload.faq ?? prev.faq,
         terms: payload.terms ?? prev.terms,
+        testimonials: payload.testimonials ?? prev.testimonials,
         companyProfile: payload.companyProfile ?? prev.companyProfile,
       }));
       recordLocalAudit(activeRole, 'BUSINESS_SETTINGS_UPDATED', 'business', 'Pengaturan bisnis diperbarui');

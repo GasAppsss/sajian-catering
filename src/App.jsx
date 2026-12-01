@@ -1,9 +1,11 @@
 import React, { useEffect, useState } from 'react';
+import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2, Lock, MapPin, Phone } from 'lucide-react';
 import { Navbar, PUBLIC_TABS } from './components/layout/Navbar.jsx';
 import { FloatingWhatsAppButton } from './components/shared/FloatingWhatsAppButton.jsx';
 import { OrderTrackerModal } from './components/shared/OrderTrackerModal.jsx';
 import { PackageDetailDrawer } from './components/shared/PackageDetailDrawer.jsx';
+import { PageTransitionStage, SPRING_SNAPPY } from './components/ui/MotionPrimitives.jsx';
 import { ROLES, SCOPES } from './config/rbac.js';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AdminDashboardView } from './features/admin/AdminDashboardView.jsx';
@@ -17,6 +19,8 @@ import { PackageCatalogSection } from './features/client/PackageCatalogSection.j
 import { DeveloperConsoleView } from './features/developer/DeveloperConsoleView.jsx';
 import { KitchenDashboardView } from './features/kitchen/KitchenDashboardView.jsx';
 import { getDateOffset } from './utils/format.js';
+
+const TAB_ORDER = PUBLIC_TABS.map((t) => t.id);
 
 function AppShell() {
   const {
@@ -35,6 +39,7 @@ function AppShell() {
     calendarDates.find((d) => d.status !== 'Penuh')?.dateStr || getDateOffset(3);
 
   const [activePublicTab, setActivePublicTab] = useState('beranda');
+  const [tabDirection, setTabDirection] = useState(1);
   const [showcaseIdx, setShowcaseIdx] = useState(0);
   const [selectedPkgId, setSelectedPkgId] = useState(activePackages[0]?.id || 'pkg-1');
   const [pax, setPax] = useState(activePackages[0]?.minOrder || 50);
@@ -51,6 +56,15 @@ function AppShell() {
   });
 
   const selectedStallCount = Object.values(selectedStalls).filter((s) => s?.selected).length;
+
+  const switchPublicTab = (nextTab) => {
+    const prevIdx = TAB_ORDER.indexOf(activePublicTab);
+    const nextIdx = TAB_ORDER.indexOf(nextTab);
+    if (prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx) {
+      setTabDirection(nextIdx > prevIdx ? 1 : -1);
+    }
+    setActivePublicTab(nextTab);
+  };
 
   const openStaffAuthPage = (initialRole = ROLES.ADMIN, initialMode = 'login') => {
     setAuthPortalPreset({ initialRole, initialMode });
@@ -104,7 +118,7 @@ function AppShell() {
       setPax((prev) => (prev < (pkg.minOrder || 25) ? pkg.minOrder || 25 : prev));
     }
     navigateView('showcase');
-    setActivePublicTab('booking');
+    switchPublicTab('booking');
   };
 
   const handleToggleStall = (stallId) => {
@@ -131,6 +145,7 @@ function AppShell() {
   };
 
   const isPublicShowcase = activeView === 'showcase';
+  const reduceMotionMode = config?.themeTokens?.reduceMotion ? 'always' : 'user';
 
   const renderPublicTab = () => {
     if (activePublicTab === 'paket') {
@@ -148,7 +163,7 @@ function AppShell() {
           defaultPax={pax}
           onToggleStall={handleToggleStall}
           onChangeStallPax={handleStallPaxChange}
-          onProceedToBooking={() => setActivePublicTab('booking')}
+          onProceedToBooking={() => switchPublicTab('booking')}
         />
       );
     }
@@ -168,7 +183,7 @@ function AppShell() {
           onChangeFormError={setFormError}
           onOrderCreated={(ord) => setPortalOrder(ord)}
           onOpenClientPortal={openPortalWithOrder}
-          onOpenAdditionalTab={() => setActivePublicTab('additional')}
+          onOpenAdditionalTab={() => switchPublicTab('additional')}
         />
       );
     }
@@ -180,7 +195,7 @@ function AppShell() {
         activeIndex={showcaseIdx}
         onSelectIndex={handleSelectShowcaseIndex}
         onSelectPackageForBooking={handleSelectPackageForBooking}
-        onOpenCatalog={() => setActivePublicTab('paket')}
+        onOpenCatalog={() => switchPublicTab('paket')}
       />
     );
   };
@@ -206,151 +221,176 @@ function AppShell() {
     }
 
     return (
-      <main className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0">
-        {renderPublicTab()}
+      <main className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0 relative">
+        <PageTransitionStage viewKey={activePublicTab} direction={tabDirection} className="h-full w-full">
+          {renderPublicTab()}
+        </PageTransitionStage>
       </main>
     );
   };
 
   if (activeView === 'staff-login') {
     return (
-      <div className="min-h-screen overflow-x-clip bg-[#FAF8F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950">
-        <StaffAuthPage
-          initialRole={authPortalPreset.initialRole}
-          initialMode={authPortalPreset.initialMode}
-          onBackToSite={() => navigateView('showcase')}
-        />
-        {toastMessage && (
-          <div
-            role="status"
-            aria-live="polite"
-            className="no-print fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold animate-scale-in max-w-md"
-          >
-            <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-            <span>{toastMessage}</span>
-          </div>
-        )}
-      </div>
+      <MotionConfig reducedMotion={reduceMotionMode}>
+        <div className="min-h-screen overflow-x-clip bg-[#FBF9F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950">
+          <StaffAuthPage
+            initialRole={authPortalPreset.initialRole}
+            initialMode={authPortalPreset.initialMode}
+            onBackToSite={() => navigateView('showcase')}
+          />
+          <AnimatePresence>
+            {toastMessage && (
+              <motion.div
+                initial={{ opacity: 0, y: 16, scale: 0.96 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, y: 10, scale: 0.96 }}
+                role="status"
+                aria-live="polite"
+                className="no-print fixed bottom-6 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold max-w-md"
+              >
+                <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+                <span>{toastMessage}</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </MotionConfig>
     );
   }
 
   return (
-    <div
-      className={`${
-        isPublicShowcase ? 'min-h-[100dvh] md:h-[100dvh] md:overflow-hidden' : 'min-h-screen'
-      } flex flex-col overflow-x-clip bg-[#FAF8F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950`}
-    >
-      <Navbar
-        activePublicTab={activePublicTab}
-        onSelectPublicTab={setActivePublicTab}
-        selectedStallCount={selectedStallCount}
-        onOpenTeamAuth={openStaffAuthPage}
-      />
+    <MotionConfig reducedMotion={reduceMotionMode}>
+      <div
+        className={`${
+          isPublicShowcase ? 'min-h-[100dvh] md:h-[100dvh] md:overflow-hidden' : 'min-h-screen'
+        } flex flex-col overflow-x-clip bg-[#FBF9F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950`}
+      >
+        <Navbar
+          activePublicTab={activePublicTab}
+          onSelectPublicTab={switchPublicTab}
+          selectedStallCount={selectedStallCount}
+          onOpenTeamAuth={openStaffAuthPage}
+        />
 
-      {renderMainView()}
+        {renderMainView()}
 
-      {isPublicShowcase && (
-        <>
-          {/* Compact 1-line Desktop Utility Bar (No Long Scrolling Footer) */}
-          <footer className="no-print hidden md:flex shrink-0 h-10 bg-brand-dark text-emerald-200 border-t border-white/10 items-center">
-            <div className="sc-container flex items-center justify-between gap-4 text-[11px]">
-              <div className="flex items-center gap-4 min-w-0">
-                <span className="font-bold text-white shrink-0">
-                  &copy; {new Date().getFullYear()} {config.brand?.name || 'SAJIAN CATERING'}
-                </span>
-                <span className="hidden lg:inline-flex items-center gap-1 text-emerald-200/80 truncate">
-                  <MapPin className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span className="truncate">{config.business?.serviceArea}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 text-emerald-200/90 shrink-0">
-                  <Phone className="w-3 h-3 text-amber-400 shrink-0" />
-                  <span>{config.business?.phoneDisplay}</span>
-                </span>
-              </div>
+        {isPublicShowcase && (
+          <>
+            {/* Ultra-Clean Frosted Glass 1-Line Desktop Footer */}
+            <footer className="no-print hidden md:flex shrink-0 h-10 bg-white/75 backdrop-blur-xl text-stone-500 border-t border-stone-200/65 items-center">
+              <div className="sc-container flex items-center justify-between gap-4 text-[11px]">
+                <div className="flex items-center gap-4 min-w-0">
+                  <span className="font-bold text-brand-dark shrink-0">
+                    &copy; {new Date().getFullYear()} {config.brand?.name || 'SAJIAN CATERING'}
+                  </span>
+                  <span className="hidden lg:inline-flex items-center gap-1 text-stone-500 truncate">
+                    <MapPin className="w-3 h-3 text-amber-600 shrink-0" />
+                    <span className="truncate">{config.business?.serviceArea}</span>
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-stone-600 font-medium shrink-0">
+                    <Phone className="w-3 h-3 text-emerald-700 shrink-0" />
+                    <span>{config.business?.phoneDisplay}</span>
+                  </span>
+                </div>
 
-              <button
-                type="button"
-                onClick={() => openStaffAuthPage(ROLES.ADMIN)}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-white/10 hover:bg-white/20 border border-white/15 text-amber-300 font-bold text-[11px] transition-all cursor-pointer shrink-0"
-              >
-                <Lock className="w-3 h-3" />
-                <span>Portal Internal Tim</span>
-              </button>
-            </div>
-          </footer>
-
-          {/* Mobile 5-Tab Bottom App Bar */}
-          <nav
-            aria-label="Navigasi Bawah"
-            className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-brand-dark/95 backdrop-blur-md border-t border-emerald-800/80 grid grid-cols-5 px-1 py-1.5 shadow-2xl"
-          >
-            {PUBLIC_TABS.map((tab) => {
-              const Icon = tab.icon;
-              const isActive = activePublicTab === tab.id;
-              const showBadge = (tab.id === 'additional' || tab.id === 'booking') && selectedStallCount > 0;
-              return (
                 <button
-                  key={tab.id}
                   type="button"
-                  onClick={() => setActivePublicTab(tab.id)}
-                  className={`relative flex flex-col items-center justify-center gap-0.5 py-1 rounded-xl text-[10px] font-bold transition-all cursor-pointer ${
-                    isActive ? 'text-amber-300 bg-white/10' : 'text-emerald-200/80'
-                  }`}
+                  onClick={() => openStaffAuthPage(ROLES.ADMIN)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-stone-100 hover:bg-brand-dark hover:text-amber-300 text-stone-700 font-bold text-[11px] transition-all cursor-pointer shrink-0"
                 >
-                  <Icon className="w-4 h-4" />
-                  <span className="truncate max-w-full px-0.5">{tab.shortLabel}</span>
-                  {showBadge && (
-                    <span className="absolute top-0.5 right-2 w-4 h-4 rounded-full bg-amber-400 text-emerald-950 text-[9px] font-black flex items-center justify-center">
-                      {selectedStallCount}
-                    </span>
-                  )}
+                  <Lock className="w-3 h-3" />
+                  <span>Portal Internal Tim</span>
                 </button>
-              );
-            })}
-          </nav>
-        </>
-      )}
+              </div>
+            </footer>
 
-      {isPublicShowcase && <FloatingWhatsAppButton />}
+            {/* Ultra-Clean Frosted Mobile Bottom App Bar */}
+            <nav
+              aria-label="Navigasi Bawah"
+              className="no-print md:hidden fixed bottom-0 inset-x-0 z-40 bg-white/90 backdrop-blur-xl border-t border-stone-200/75 grid grid-cols-5 px-1.5 py-1.5 shadow-[0_-8px_30px_rgba(0,0,0,0.06)]"
+            >
+              {PUBLIC_TABS.map((tab) => {
+                const Icon = tab.icon;
+                const isActive = activePublicTab === tab.id;
+                const showBadge = (tab.id === 'additional' || tab.id === 'booking') && selectedStallCount > 0;
+                return (
+                  <button
+                    key={tab.id}
+                    type="button"
+                    onClick={() => switchPublicTab(tab.id)}
+                    className={`relative flex flex-col items-center justify-center gap-0.5 py-1.5 rounded-2xl text-[10px] font-bold transition-colors cursor-pointer ${
+                      isActive ? 'text-brand-dark' : 'text-stone-500'
+                    }`}
+                  >
+                    {isActive && (
+                      <motion.span
+                        layoutId="mobile-nav-pill"
+                        transition={SPRING_SNAPPY}
+                        className="absolute inset-0 rounded-2xl bg-emerald-50 ring-1 ring-emerald-900/10"
+                      />
+                    )}
+                    <Icon className={`relative z-10 w-4 h-4 ${isActive ? 'text-brand-dark' : 'text-stone-400'}`} />
+                    <span className="relative z-10 truncate max-w-full px-0.5">{tab.shortLabel}</span>
+                    {showBadge && (
+                      <span className="absolute top-0.5 right-2 z-20 w-4 h-4 rounded-full bg-amber-400 text-emerald-950 text-[9px] font-black flex items-center justify-center shadow-sm">
+                        {selectedStallCount}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
+          </>
+        )}
 
-      <PackageDetailDrawer
-        pkg={drawerPkg}
-        onClose={() => setDrawerPkg(null)}
-        onSelectPackage={(pkg) => {
-          setDrawerPkg(null);
-          handleSelectPackageForBooking(pkg);
-        }}
-      />
+        {isPublicShowcase && <FloatingWhatsAppButton />}
 
-      <OrderTrackerModal isOpen={trackerOpen} onClose={() => setTrackerOpen(false)} />
+        <PackageDetailDrawer
+          pkg={drawerPkg}
+          onClose={() => setDrawerPkg(null)}
+          onSelectPackage={(pkg) => {
+            setDrawerPkg(null);
+            handleSelectPackageForBooking(pkg);
+          }}
+        />
 
-      {toastMessage && (
-        <div
-          role="status"
-          aria-live="polite"
-          className="no-print fixed bottom-20 md:bottom-14 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold animate-scale-in max-w-md"
-        >
-          <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
-          <span>{toastMessage}</span>
-        </div>
-      )}
+        <OrderTrackerModal isOpen={trackerOpen} onClose={() => setTrackerOpen(false)} />
 
-      {activeRole !== ROLES.CLIENT && activeView === 'showcase' && (
-        <div className="no-print fixed bottom-20 md:bottom-14 left-5 z-40">
-          <button
-            type="button"
-            onClick={() =>
-              navigateView(
-                activeRole === ROLES.KITCHEN ? 'kitchen' : activeRole === ROLES.ADMIN ? 'admin' : 'developer'
-              )
-            }
-            className="px-4 py-2 rounded-full bg-brand-dark text-amber-300 border border-amber-400/50 text-xs font-extrabold shadow-xl cursor-pointer"
-          >
-            Kembali ke Dashboard {activeRole.toUpperCase()}
-          </button>
-        </div>
-      )}
-    </div>
+        <AnimatePresence>
+          {toastMessage && (
+            <motion.div
+              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              role="status"
+              aria-live="polite"
+              className="no-print fixed bottom-20 md:bottom-14 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold max-w-md"
+            >
+              <CheckCircle2 className="w-5 h-5 text-amber-400 shrink-0" />
+              <span>{toastMessage}</span>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {activeRole !== ROLES.CLIENT && activeView === 'showcase' && (
+          <div className="no-print fixed bottom-20 md:bottom-14 left-5 z-40">
+            <motion.button
+              whileHover={{ scale: 1.03 }}
+              whileTap={{ scale: 0.96 }}
+              type="button"
+              onClick={() =>
+                navigateView(
+                  activeRole === ROLES.KITCHEN ? 'kitchen' : activeRole === ROLES.ADMIN ? 'admin' : 'developer'
+                )
+              }
+              className="px-4 py-2 rounded-full bg-brand-dark text-amber-300 border border-amber-400/50 text-xs font-extrabold shadow-xl cursor-pointer"
+            >
+              Kembali ke Dashboard {activeRole.toUpperCase()}
+            </motion.button>
+          </div>
+        )}
+      </div>
+    </MotionConfig>
   );
 }
 

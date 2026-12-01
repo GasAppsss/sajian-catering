@@ -479,6 +479,8 @@ export function createApp({ config, store }) {
         config: {
           brand: appConfig.brand,
           business: appConfig.business,
+          displaySettings: appConfig.displaySettings,
+          chefs: appConfig.chefs,
           themeTokens: appConfig.themeTokens,
           featureFlags: appConfig.featureFlags,
           companyProfile: appConfig.companyProfile,
@@ -879,10 +881,18 @@ export function createApp({ config, store }) {
       if (!parsed.success) {
         return res.status(400).json({ error: formatZodError(parsed.error) });
       }
+      const currentCfg = await store.getAppConfig();
+      const nextBrand = parsed.data.brand
+        ? { ...currentCfg.brand, ...parsed.data.brand }
+        : undefined;
       const nextConfig = await store.setConfigEntries({
+        brand: nextBrand,
         business: parsed.data.business,
+        displaySettings: parsed.data.displaySettings,
+        chefs: parsed.data.chefs,
         faq: parsed.data.faq,
         terms: parsed.data.terms,
+        testimonials: parsed.data.testimonials,
         companyProfile: parsed.data.companyProfile,
       });
       await store.addAuditLog({

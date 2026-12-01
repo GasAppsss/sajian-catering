@@ -454,5 +454,36 @@ describe('Sajian Catering Backend API & RBAC', () => {
       .set('Authorization', `Bearer ${adminToken}`);
     expect(delRes.status).toBe(200);
     expect(delRes.body.ok).toBe(true);
+
+    // 8) Update full Admin settings including Chefs & Display Frame Settings
+    const bootNow = await request(app).get('/api/public/bootstrap');
+    const settingsRes = await request(app)
+      .put('/api/admin/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        business: bootNow.body.config.business,
+        displaySettings: {
+          frameStyle: 'organic-arch',
+          plateRim: 'emerald-gold',
+          showOrbitRing: true,
+        },
+        chefs: [
+          {
+            id: 'chef-master-1',
+            name: 'Chef Nusantara Utama',
+            title: 'Master Culinary Director',
+            specialty: 'Prasmanan & Tumpeng Keraton',
+            quote: 'Racikan autentik penuh cita rasa.',
+            photoUrl: 'https://example.com/chef.jpg',
+          },
+        ],
+      });
+    expect(settingsRes.status).toBe(200);
+    expect(settingsRes.body.config.displaySettings.frameStyle).toBe('organic-arch');
+    expect(settingsRes.body.config.chefs[0].name).toBe('Chef Nusantara Utama');
+
+    const bootAfterSettings = await request(app).get('/api/public/bootstrap');
+    expect(bootAfterSettings.body.config.displaySettings.plateRim).toBe('emerald-gold');
+    expect(bootAfterSettings.body.config.chefs[0].name).toBe('Chef Nusantara Utama');
   });
 });

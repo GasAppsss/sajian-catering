@@ -1,4 +1,5 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -17,9 +18,10 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { copyTextSafe, formatRupiah, formatTanggalIndo, getDateOffset } from '../../utils/format.js';
-import { resolveMediaUrl } from '../../utils/media.js';
 import { calculateOrderPricing } from '../../utils/pricing.js';
 import { Modal } from '../../components/ui/Modal.jsx';
+import { EASE_SILK, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
+import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 import { AnimatedCounter, MagneticButton } from '../../components/ui/Reveal.jsx';
 import { CapacityCalendar } from './CapacityCalendar.jsx';
 
@@ -154,24 +156,28 @@ export function BookingCalculator({
     { id: 3, label: '3. Data Pemesan', icon: User },
   ];
 
-  const activePkgImg = resolveMediaUrl(activePkg?.imageUrl);
+  const displaySettings = config?.displaySettings || {
+    frameStyle: 'plate-round',
+    plateRim: 'porcelain-gold',
+    showOrbitRing: true,
+  };
 
   return (
     <section
       id="booking-calculator-section"
       className="sc-container h-full flex flex-col py-4 sm:py-5 min-h-0"
     >
-      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-stone-200/80">
+      <div className="shrink-0 flex flex-col sm:flex-row sm:items-center justify-between gap-2 pb-3.5 border-b border-stone-200/65">
         <div>
-          <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-900 bg-emerald-100 border border-emerald-200 px-2.5 py-0.5 rounded-full">
+          <span className="text-[10px] font-extrabold uppercase tracking-widest text-emerald-800">
             Simulasi Transparan &amp; Pemesanan
           </span>
-          <h2 className="text-xl sm:text-2xl font-extrabold text-brand-dark tracking-tight mt-1">
+          <h2 className="text-xl sm:text-2xl font-extrabold text-brand-dark tracking-tight mt-0.5">
             Kalkulator Estimasi Biaya &amp; Formulir Booking
           </h2>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-white p-1 rounded-xl border border-stone-200 shadow-sm overflow-x-auto no-scrollbar">
+        <div className="flex items-center gap-1 bg-stone-100/85 p-1 rounded-full ring-1 ring-black/[0.04] overflow-x-auto no-scrollbar">
           {steps.map(({ id, label, icon: Icon }) => {
             const isActive = step === id;
             return (
@@ -179,12 +185,19 @@ export function BookingCalculator({
                 key={id}
                 type="button"
                 onClick={() => setStep(id)}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold whitespace-nowrap transition-all cursor-pointer ${
-                  isActive ? 'bg-brand-dark text-amber-300 shadow-sm' : 'text-stone-600 hover:bg-stone-100'
+                className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold whitespace-nowrap transition-colors cursor-pointer ${
+                  isActive ? 'text-amber-300' : 'text-stone-600 hover:text-brand-dark'
                 }`}
               >
-                <Icon className="w-3.5 h-3.5" />
-                <span>{label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="booking-step-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
+                  />
+                )}
+                <Icon className="relative z-10 w-3.5 h-3.5" />
+                <span className="relative z-10">{label}</span>
               </button>
             );
           })}
@@ -197,259 +210,268 @@ export function BookingCalculator({
         className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-12 gap-5 pt-4 items-stretch"
       >
         {/* Left Workspace Pane */}
-        <div className="lg:col-span-7 flex flex-col min-h-0 bg-white rounded-2xl border border-stone-200/90 shadow-sm overflow-hidden">
-          <div className="flex-1 min-h-0 overflow-y-auto p-4 sm:p-5">
-            {step === 1 && (
-              <div className="space-y-4 animate-card-reveal">
-                <div className="flex items-center gap-3 p-3 rounded-2xl bg-[#FAF8F5] border border-stone-200/80">
-                  {activePkgImg && (
-                    <img
-                      src={activePkgImg}
-                      alt={activePkg?.name}
-                      className="w-20 h-16 rounded-xl object-cover border border-amber-200 shrink-0"
-                    />
-                  )}
-                  <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
-                    <div className="sm:col-span-2">
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                        Paket Catering Utama
-                      </label>
-                      <select
-                        value={activePkg?.id || ''}
-                        onChange={(e) => {
-                          const target = activePackages.find((p) => p.id === e.target.value);
-                          onChangePkgId(e.target.value);
-                          if (target && pax < target.minOrder) onChangePax(target.minOrder);
-                        }}
-                        className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-brand-dark focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                      >
-                        {activePackages.map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.name} — {formatRupiah(p.price)}/pax (Min. {p.minOrder})
-                          </option>
-                        ))}
-                      </select>
-                    </div>
-                    <div>
-                      <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                        Porsi (Pax)
-                      </label>
-                      <input
-                        type="number"
-                        min={activePkg?.minOrder || 1}
-                        value={pax}
-                        onChange={(e) => onChangePax(Number(e.target.value))}
-                        className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs sm:text-sm font-extrabold text-brand-dark focus:outline-none focus:ring-2 focus:ring-emerald-800"
+        <div className="lg:col-span-7 flex flex-col min-h-0 surface-card-soft rounded-[26px] overflow-hidden">
+          <div className="flex-1 min-h-0 overflow-y-auto clean-scroll p-4 sm:p-5">
+            <AnimatePresence mode="wait" initial={false}>
+              <motion.div
+                key={step}
+                initial={{ opacity: 0, x: 14 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -12 }}
+                transition={{ duration: 0.24, ease: EASE_SILK }}
+              >
+                {step === 1 && (
+                  <div className="space-y-4">
+                    <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FBF9F5] ring-1 ring-black/[0.04]">
+                      <PlatedDishFrame
+                        src={activePkg?.imageUrl}
+                        alt={activePkg?.name || 'Paket'}
+                        plateStyle={activePkg?.plateStyle}
+                        frameStyle={displaySettings.frameStyle}
+                        plateRim={displaySettings.plateRim}
+                        size="thumb"
+                        className="w-16 h-16"
                       />
-                    </div>
-                  </div>
-                </div>
-
-                <CapacityCalendar
-                  compact
-                  selectedDate={eventDate}
-                  onSelectDate={onChangeEventDate}
-                  onErrorMessage={onChangeFormError}
-                />
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Tanggal Acara *
-                    </label>
-                    <input
-                      type="date"
-                      min={getDateOffset(minLead)}
-                      value={eventDate}
-                      onChange={(e) => {
-                        onChangeEventDate(e.target.value);
-                        onChangeFormError('');
-                      }}
-                      className={`w-full rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 ${
-                        isDateFullyBooked
-                          ? 'border-rose-500 bg-rose-50 text-rose-900 focus:ring-rose-500'
-                          : 'border-stone-300 bg-white text-brand-dark focus:ring-emerald-800'
-                      }`}
-                    />
-                  </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Jam Hidangan Siap *
-                    </label>
-                    <input
-                      type="time"
-                      value={eventTime}
-                      onChange={(e) => setEventTime(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
-
-            {step === 2 && (
-              <div className="space-y-3 animate-card-reveal">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h3 className="font-extrabold text-sm text-brand-dark">Tambahan Pondokan / Live Stall (Opsional)</h3>
-                    <p className="text-[11px] text-stone-500">Centang menu tambahan &amp; atur jumlah porsi.</p>
-                  </div>
-                  {onOpenAdditionalTab && (
-                    <button
-                      type="button"
-                      onClick={onOpenAdditionalTab}
-                      className="text-xs font-bold text-emerald-800 hover:text-amber-700 cursor-pointer"
-                    >
-                      Buka Galeri Foto →
-                    </button>
-                  )}
-                </div>
-
-                <div className="space-y-2.5">
-                  {activeStalls.map((stall) => {
-                    const isChecked = Boolean(selectedStalls[stall.id]?.selected);
-                    const stallPax = selectedStalls[stall.id]?.pax || Math.max(40, pax);
-                    const thumbSrc = resolveMediaUrl(stall.imageUrl);
-                    return (
-                      <div
-                        key={stall.id}
-                        className={`p-3 rounded-2xl border transition-all ${
-                          isChecked
-                            ? 'bg-amber-50/75 border-amber-400 shadow-sm'
-                            : 'bg-[#FAF8F5] border-stone-200 hover:border-stone-300'
-                        }`}
-                      >
-                        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                          <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
-                            <input
-                              type="checkbox"
-                              checked={isChecked}
-                              onChange={() => onToggleStall(stall.id)}
-                              className="w-4 h-4 rounded accent-emerald-900 shrink-0"
-                            />
-                            {thumbSrc ? (
-                              <img
-                                src={thumbSrc}
-                                alt={stall.name}
-                                className="w-14 h-11 rounded-xl object-cover border border-stone-200 shrink-0"
-                              />
-                            ) : (
-                              <div className="w-14 h-11 rounded-xl bg-emerald-950 text-amber-300 flex items-center justify-center shrink-0">
-                                <UtensilsCrossed className="w-4 h-4" />
-                              </div>
-                            )}
-                            <div className="min-w-0">
-                              <div className="flex flex-wrap items-center gap-1.5">
-                                <span className="font-bold text-xs sm:text-sm text-brand-dark truncate">{stall.name}</span>
-                                <span className="text-[11px] font-extrabold text-amber-800 bg-amber-100 px-2 py-0.5 rounded-md tabular-nums">
-                                  +{formatRupiah(stall.price)}/pax
-                                </span>
-                              </div>
-                              <p className="text-[11px] text-stone-600 line-clamp-1 mt-0.5">{stall.description}</p>
-                            </div>
+                      <div className="flex-1 grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div className="sm:col-span-2">
+                          <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                            Paket Catering Utama
                           </label>
-                          {isChecked && (
-                            <div className="flex items-center gap-1.5 pl-7 sm:pl-0 shrink-0">
-                              <span className="text-[11px] font-bold text-stone-600">Porsi:</span>
-                              <input
-                                type="number"
-                                min={10}
-                                value={stallPax}
-                                onChange={(e) => onChangeStallPax(stall.id, e.target.value)}
-                                className="w-18 rounded-lg border border-amber-400 bg-white px-2 py-1 text-xs font-extrabold text-brand-dark text-center focus:outline-none focus:ring-2 focus:ring-amber-500"
-                              />
-                              <span className="text-[11px] text-stone-500">pax</span>
-                            </div>
-                          )}
+                          <select
+                            value={activePkg?.id || ''}
+                            onChange={(e) => {
+                              const target = activePackages.find((p) => p.id === e.target.value);
+                              onChangePkgId(e.target.value);
+                              if (target && pax < target.minOrder) onChangePax(target.minOrder);
+                            }}
+                            className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs sm:text-sm font-bold text-brand-dark focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                          >
+                            {activePackages.map((p) => (
+                              <option key={p.id} value={p.id}>
+                                {p.name} — {formatRupiah(p.price)}/pax (Min. {p.minOrder})
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                            Porsi (Pax)
+                          </label>
+                          <input
+                            type="number"
+                            min={activePkg?.minOrder || 1}
+                            value={pax}
+                            onChange={(e) => onChangePax(Number(e.target.value))}
+                            className="w-full rounded-xl border border-stone-200 bg-white px-3 py-2 text-xs sm:text-sm font-extrabold text-brand-dark focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                          />
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
-              </div>
-            )}
+                    </div>
 
-            {step === 3 && (
-              <div className="space-y-3.5 animate-card-reveal">
-                <div>
-                  <h3 className="font-extrabold text-sm text-brand-dark">Informasi Pemesan &amp; Lokasi Acara</h3>
-                  <p className="text-[11px] text-stone-500">Digunakan untuk pembuatan Invoice resmi dan instruksi dapur.</p>
-                </div>
+                    <CapacityCalendar
+                      compact
+                      selectedDate={eventDate}
+                      onSelectDate={onChangeEventDate}
+                      onErrorMessage={onChangeFormError}
+                    />
 
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Nama Lengkap Pemesan *
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: Ibu Siti Rahmawati"
-                      value={customerName}
-                      onChange={(e) => setCustomerName(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                    />
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Tanggal Acara *
+                        </label>
+                        <input
+                          type="date"
+                          min={getDateOffset(minLead)}
+                          value={eventDate}
+                          onChange={(e) => {
+                            onChangeEventDate(e.target.value);
+                            onChangeFormError('');
+                          }}
+                          className={`w-full rounded-xl border px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 ${
+                            isDateFullyBooked
+                              ? 'border-rose-500 bg-rose-50 text-rose-900 focus:ring-rose-500'
+                              : 'border-stone-200 bg-white text-brand-dark focus:ring-emerald-800'
+                          }`}
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Jam Hidangan Siap *
+                        </label>
+                        <input
+                          type="time"
+                          value={eventTime}
+                          onChange={(e) => setEventTime(e.target.value)}
+                          className="w-full rounded-xl border border-stone-200 px-3 py-2 text-xs sm:text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-800"
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div>
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Nomor WhatsApp Aktif *
-                    </label>
-                    <input
-                      type="tel"
-                      placeholder="Contoh: 0812-3456-7890"
-                      value={whatsapp}
-                      onChange={(e) => setWhatsapp(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                    />
+                )}
+
+                {step === 2 && (
+                  <div className="space-y-3">
+                    <div className="flex items-center justify-between gap-2">
+                      <div>
+                        <h3 className="font-extrabold text-sm text-brand-dark">Tambahan Pondokan / Live Stall (Opsional)</h3>
+                        <p className="text-[11px] text-stone-500">Centang menu tambahan &amp; atur jumlah porsi.</p>
+                      </div>
+                      {onOpenAdditionalTab && (
+                        <button
+                          type="button"
+                          onClick={onOpenAdditionalTab}
+                          className="text-xs font-bold text-emerald-800 hover:text-amber-700 cursor-pointer"
+                        >
+                          Buka Galeri Foto →
+                        </button>
+                      )}
+                    </div>
+
+                    <div className="space-y-2.5">
+                      {activeStalls.map((stall) => {
+                        const isChecked = Boolean(selectedStalls[stall.id]?.selected);
+                        const stallPax = selectedStalls[stall.id]?.pax || Math.max(40, pax);
+                        return (
+                          <div
+                            key={stall.id}
+                            className={`p-3 rounded-2xl transition-all ${
+                              isChecked
+                                ? 'bg-amber-50/75 ring-1 ring-amber-400 shadow-sm'
+                                : 'bg-[#FBF9F5] ring-1 ring-black/[0.04] hover:ring-amber-300/60'
+                            }`}
+                          >
+                            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                              <label className="flex items-center gap-3 cursor-pointer flex-1 min-w-0">
+                                <input
+                                  type="checkbox"
+                                  checked={isChecked}
+                                  onChange={() => onToggleStall(stall.id)}
+                                  className="w-4 h-4 rounded accent-emerald-900 shrink-0"
+                                />
+                                <PlatedDishFrame
+                                  src={stall.imageUrl}
+                                  alt={stall.name}
+                                  frameStyle={displaySettings.frameStyle}
+                                  plateRim={displaySettings.plateRim}
+                                  size="thumb"
+                                  className="w-12 h-12"
+                                />
+                                <div className="min-w-0">
+                                  <div className="flex flex-wrap items-center gap-1.5">
+                                    <span className="font-bold text-xs sm:text-sm text-brand-dark truncate">{stall.name}</span>
+                                    <span className="text-[11px] font-extrabold text-amber-800 bg-amber-100/90 px-2 py-0.5 rounded-full tabular-nums">
+                                      +{formatRupiah(stall.price)}/pax
+                                    </span>
+                                  </div>
+                                  <p className="text-[11px] text-stone-500 line-clamp-1 mt-0.5">{stall.description}</p>
+                                </div>
+                              </label>
+                              {isChecked && (
+                                <div className="flex items-center gap-1.5 pl-7 sm:pl-0 shrink-0">
+                                  <span className="text-[11px] font-bold text-stone-600">Porsi:</span>
+                                  <input
+                                    type="number"
+                                    min={10}
+                                    value={stallPax}
+                                    onChange={(e) => onChangeStallPax(stall.id, e.target.value)}
+                                    className="w-18 rounded-full border border-amber-400 bg-white px-2.5 py-1 text-xs font-extrabold text-brand-dark text-center focus:outline-none focus:ring-2 focus:ring-amber-500"
+                                  />
+                                  <span className="text-[11px] text-stone-500">pax</span>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Alamat Lengkap Lokasi Acara *
-                    </label>
-                    <textarea
-                      rows={3}
-                      placeholder="Nama gedung/jalan, nomor rumah, kecamatan, dan patokan..."
-                      value={address}
-                      onChange={(e) => setAddress(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                    />
+                )}
+
+                {step === 3 && (
+                  <div className="space-y-3.5">
+                    <div>
+                      <h3 className="font-extrabold text-sm text-brand-dark">Informasi Pemesan &amp; Lokasi Acara</h3>
+                      <p className="text-[11px] text-stone-500">Digunakan untuk pembuatan Invoice resmi dan instruksi dapur.</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Nama Lengkap Pemesan *
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Contoh: Ibu Siti Rahmawati"
+                          value={customerName}
+                          onChange={(e) => setCustomerName(e.target.value)}
+                          className="w-full rounded-xl border border-stone-200 bg-[#FBF9F5] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800 transition-colors"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Nomor WhatsApp Aktif *
+                        </label>
+                        <input
+                          type="tel"
+                          placeholder="Contoh: 0812-3456-7890"
+                          value={whatsapp}
+                          onChange={(e) => setWhatsapp(e.target.value)}
+                          className="w-full rounded-xl border border-stone-200 bg-[#FBF9F5] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800 transition-colors"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Alamat Lengkap Lokasi Acara *
+                        </label>
+                        <textarea
+                          rows={3}
+                          placeholder="Nama gedung/jalan, nomor rumah, kecamatan, dan patokan..."
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          className="w-full rounded-xl border border-stone-200 bg-[#FBF9F5] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800 transition-colors"
+                        />
+                      </div>
+                      <div className="sm:col-span-2">
+                        <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-500 mb-1">
+                          Catatan Alergi, Diet &amp; Dekorasi (Opsional)
+                        </label>
+                        <input
+                          type="text"
+                          placeholder="Contoh: 5 tamu alergi udang, sambal dipisah, nuansa meja hijau-emas..."
+                          value={notes}
+                          onChange={(e) => setNotes(e.target.value)}
+                          className="w-full rounded-xl border border-stone-200 bg-[#FBF9F5] focus:bg-white px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800 transition-colors"
+                        />
+                      </div>
+                    </div>
                   </div>
-                  <div className="sm:col-span-2">
-                    <label className="block text-[11px] font-bold uppercase tracking-wider text-stone-600 mb-1">
-                      Catatan Alergi, Diet &amp; Dekorasi (Opsional)
-                    </label>
-                    <input
-                      type="text"
-                      placeholder="Contoh: 5 tamu alergi udang, sambal dipisah, nuansa meja hijau-emas..."
-                      value={notes}
-                      onChange={(e) => setNotes(e.target.value)}
-                      className="w-full rounded-xl border border-stone-300 px-3.5 py-2.5 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-800"
-                    />
-                  </div>
-                </div>
-              </div>
-            )}
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
-          <div className="shrink-0 px-4 py-3 bg-[#FAF8F5] border-t border-stone-200 flex items-center justify-between">
+          <div className="shrink-0 px-4 py-3 bg-[#FBF9F5] border-t border-stone-200/70 flex items-center justify-between">
             <button
               type="button"
               disabled={step === 1}
               onClick={() => setStep((s) => Math.max(1, s - 1))}
-              className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl border border-stone-300 bg-white text-xs font-bold text-stone-700 hover:bg-stone-100 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-white ring-1 ring-black/[0.06] text-xs font-bold text-stone-700 hover:bg-stone-50 disabled:opacity-40 cursor-pointer disabled:cursor-not-allowed transition-colors"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
               <span>Sebelumnya</span>
             </button>
-            <span className="text-[11px] font-bold text-stone-500">Langkah {step} dari 3</span>
+            <span className="text-[11px] font-bold text-stone-400">Langkah {step} dari 3</span>
             {step < 3 ? (
-              <button
+              <motion.button
+                whileTap={{ scale: 0.96 }}
                 type="button"
                 onClick={() => setStep((s) => Math.min(3, s + 1))}
-                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-dark text-amber-300 text-xs font-extrabold hover:opacity-95 cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-dark text-amber-300 text-xs font-extrabold hover:opacity-95 cursor-pointer"
               >
                 <span>Lanjut</span>
                 <ArrowRight className="w-3.5 h-3.5" />
-              </button>
+              </motion.button>
             ) : (
               <span className="text-[11px] font-extrabold text-emerald-800">Siap Kunci Jadwal →</span>
             )}

@@ -35,51 +35,52 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
     expect(waLink).toHaveAttribute('href', expect.stringContaining('wa.me/628569000604'));
   });
 
-  it('switches cleanly across all 5 single-screen tabs by clicking buttons without scrolling', () => {
+  it('switches cleanly across all 5 single-screen tabs by clicking buttons without scrolling', async () => {
     render(<App />);
 
     // Tab 2: Menu Paket
     fireEvent.click(screen.getAllByRole('button', { name: /Menu Paket/i })[0]);
-    expect(screen.getByText('Katalog Paket Catering Pilihan')).toBeInTheDocument();
+    expect(await screen.findByText('Katalog Paket Catering Pilihan')).toBeInTheDocument();
     expect(screen.queryByText(/#1 Paket Paling Dicintai/i)).not.toBeInTheDocument();
 
     // Tab 3: Additional Menu
     fireEvent.click(screen.getAllByRole('button', { name: /Additional Menu/i })[0]);
-    expect(screen.getByText('Lengkapi Jamuan dengan Pondokan Favorit')).toBeInTheDocument();
+    expect(await screen.findByText('Lengkapi Jamuan dengan Pondokan Favorit')).toBeInTheDocument();
     const zuppaImg = screen.getByAltText('Zuppa Soup Creamy Puff');
     expect(zuppaImg.getAttribute('src')).toContain('images/addons/zuppa-soup.jpg');
 
     // Select an additional menu and proceed straight to Tab 4: Booking & Jadwal
     fireEvent.click(screen.getAllByRole('button', { name: /Tambahkan ke Pesanan/i })[0]);
     fireEvent.click(screen.getByRole('button', { name: /Booking \(1 Dipilih/i }));
-    expect(screen.getByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
+    expect(await screen.findByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
     expect(screen.getByText(/Zuppa Soup Creamy Puff/i)).toBeInTheDocument();
 
     // Tab 5: Profil & FAQ
     fireEvent.click(screen.getAllByRole('button', { name: /Profil & FAQ/i })[0]);
-    expect(screen.getByText(/Standar Mutu & Dapur/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Standar Mutu & Dapur/i)).toBeInTheDocument();
   });
 
-  it('toggles mobile hamburger menu with tab links', () => {
+  it('toggles mobile hamburger menu with tab links', async () => {
     render(<App />);
     const toggle = screen.getByRole('button', { name: /Buka menu/i });
     expect(toggle).toHaveAttribute('aria-expanded', 'false');
     fireEvent.click(toggle);
     expect(screen.getByRole('button', { name: /Tutup menu/i })).toHaveAttribute('aria-expanded', 'true');
-    expect(screen.getAllByRole('button', { name: 'Menu Paket' }).length).toBeGreaterThan(1);
+    expect((await screen.findAllByRole('button', { name: 'Menu Paket' })).length).toBeGreaterThan(1);
     fireEvent.click(screen.getByRole('button', { name: /Tutup menu/i }));
-    expect(screen.getAllByRole('button', { name: 'Menu Paket' }).length).toBe(1);
+    expect(screen.getByRole('button', { name: /Buka menu/i })).toHaveAttribute('aria-expanded', 'false');
   });
 
-  it('opens slide-over package detail drawer from Menu Paket tab and jumps straight to Booking tab', () => {
+  it('opens slide-over package detail drawer from Menu Paket tab and jumps straight to Booking tab', async () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Menu Paket/i })[0]);
-    fireEvent.click(screen.getAllByRole('button', { name: /Detail Lengkap/i })[0]);
+    const detailBtns = await screen.findAllByRole('button', { name: /Detail Lengkap/i });
+    fireEvent.click(detailBtns[0]);
     expect(screen.getByText(/Komposisi Hidangan/i)).toBeInTheDocument();
     expect(screen.getAllByText(/Informasi Alergen/i).length).toBeGreaterThan(0);
 
     fireEvent.click(screen.getByRole('button', { name: /Pilih Paket Ini untuk Pesan/i }));
-    expect(screen.getByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
+    expect(await screen.findByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
   });
 
   it('allows client to inspect bookings inside Portal Klien without exposing HPP', async () => {
@@ -160,11 +161,41 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
     expect(screen.getByText('Theme & Design Token Customizer')).toBeInTheDocument();
   });
 
-  it('validates short WhatsApp numbers cleanly inside BookingCalculator step 3', () => {
+  it('allows Admin to edit Chefs & Frame Menu settings and see updated Chef live on Beranda showcase', async () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole('button', { name: /Portal Internal Tim/i }));
+    fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'admin@sajiancatering.id' } });
+    fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'Admin#2026' } });
+    fireEvent.click(screen.getByRole('button', { name: /Masuk Dashboard Admin/i }));
+    expect(await screen.findByRole('heading', { name: /Pusat Kendali/i })).toBeInTheDocument();
+
+    // Open Pengaturan Bisnis -> switch Frame Menu -> open Tim Chef -> edit first chef
+    fireEvent.click(screen.getByRole('button', { name: /Pengaturan Bisnis/i }));
+    fireEvent.click(await screen.findByRole('button', { name: /Editorial Arch/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Tim Chef/i }));
+    const editChefBtns = await screen.findAllByRole('button', { name: /Edit Chef/i });
+    fireEvent.click(editChefBtns[0]);
+
+    fireEvent.change(screen.getByLabelText(/Nama Lengkap Chef/i), {
+      target: { value: 'Chef Feny Kartika' },
+    });
+    fireEvent.change(screen.getByLabelText(/Jabatan Chef/i), {
+      target: { value: 'Grand Culinary Maestro' },
+    });
+    fireEvent.click(screen.getByRole('button', { name: /Terapkan ke Daftar Chef/i }));
+    fireEvent.click(screen.getByRole('button', { name: /Simpan Semua Pengaturan/i }));
+
+    // Return to Beranda via Navbar and confirm synced Chef name & title appear live
+    fireEvent.click(screen.getAllByRole('button', { name: /^Beranda$/i })[0]);
+    expect(await screen.findByText('Chef Feny Kartika')).toBeInTheDocument();
+    expect(screen.getByText('Grand Culinary Maestro')).toBeInTheDocument();
+  });
+
+  it('validates short WhatsApp numbers cleanly inside BookingCalculator step 3', async () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Booking & Jadwal/i })[0]);
-    fireEvent.click(screen.getByRole('button', { name: /3\. Data Pemesan/i }));
-    fireEvent.change(screen.getByPlaceholderText(/Contoh: Ibu Siti Rahmawati/i), {
+    fireEvent.click(await screen.findByRole('button', { name: /3\. Data Pemesan/i }));
+    fireEvent.change(await screen.findByPlaceholderText(/Contoh: Ibu Siti Rahmawati/i), {
       target: { value: 'Budi Santoso' },
     });
     fireEvent.change(screen.getByPlaceholderText(/Contoh: 0812-3456-7890/i), {

@@ -1,4 +1,5 @@
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   Award,
   ChevronDown,
@@ -15,6 +16,7 @@ import {
 } from 'lucide-react';
 import { ROLES } from '../../config/rbac.js';
 import { useApp } from '../../context/AppContext.jsx';
+import { EASE_SILK, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
 
 export function InfoAndFaqSection({ onOpenTeamAuth }) {
   const { config } = useApp();
@@ -31,8 +33,8 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
 
   return (
     <section id="info-faq-section" className="sc-container h-full flex flex-col py-4 sm:py-5 min-h-0">
-      <div className="bg-white rounded-[var(--sc-radius)] border border-stone-200/90 shadow-sm overflow-hidden flex flex-col h-full min-h-0">
-        <div className="shrink-0 bg-brand-dark/95 text-white px-4 sm:px-6 pt-3 flex items-center gap-2 overflow-x-auto no-scrollbar border-b border-emerald-800">
+      <div className="surface-card-soft rounded-[28px] overflow-hidden flex flex-col h-full min-h-0">
+        <div className="shrink-0 bg-[#FBF9F5] px-4 sm:px-6 py-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar border-b border-stone-200/65">
           {tabs.map((tab) => {
             const Icon = tab.icon;
             const isActive = activeTab === tab.id;
@@ -41,20 +43,33 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
                 key={tab.id}
                 type="button"
                 onClick={() => setActiveTab(tab.id)}
-                className={`relative flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-extrabold whitespace-nowrap rounded-t-xl transition-all cursor-pointer ${
-                  isActive
-                    ? 'bg-[#FAF8F5] text-brand-dark shadow-sm'
-                    : 'text-emerald-200 hover:text-white hover:bg-white/10'
+                className={`relative flex items-center gap-2 px-4 py-2 text-xs sm:text-sm font-extrabold whitespace-nowrap rounded-full transition-colors cursor-pointer ${
+                  isActive ? 'text-amber-300' : 'text-stone-600 hover:text-brand-dark'
                 }`}
               >
-                <Icon className={`w-4 h-4 ${isActive ? 'text-amber-600' : 'text-amber-400'}`} />
-                <span>{tab.label}</span>
+                {isActive && (
+                  <motion.span
+                    layoutId="info-subtab-pill"
+                    transition={SPRING_SNAPPY}
+                    className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
+                  />
+                )}
+                <Icon className={`relative z-10 w-4 h-4 ${isActive ? 'text-amber-400' : 'text-emerald-700'}`} />
+                <span className="relative z-10">{tab.label}</span>
               </button>
             );
           })}
         </div>
 
-        <div className="flex-1 min-h-0 overflow-y-auto p-5 sm:p-7 bg-[#FAF8F5]/60">
+        <div className="flex-1 min-h-0 overflow-y-auto clean-scroll p-5 sm:p-7 bg-[#FBF9F5]/40">
+          <AnimatePresence mode="wait" initial={false}>
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 12 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -8 }}
+              transition={{ duration: 0.25, ease: EASE_SILK }}
+            >
           {activeTab === 'about' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start animate-card-reveal">
               <div className="lg:col-span-5 space-y-4">
@@ -243,7 +258,7 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
                 <button
                   type="button"
                   onClick={() => onOpenTeamAuth?.(ROLES.ADMIN)}
-                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs shadow-md transition-all cursor-pointer"
+                  className="inline-flex items-center justify-center gap-2 px-4 py-3 rounded-full bg-amber-400 hover:bg-amber-300 text-emerald-950 font-extrabold text-xs shadow-md transition-all cursor-pointer"
                 >
                   <Lock className="w-4 h-4" />
                   <span>Masuk Portal Internal Tim</span>
@@ -251,6 +266,8 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
               </div>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
       </div>
     </section>

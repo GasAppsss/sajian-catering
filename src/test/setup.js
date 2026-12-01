@@ -1,4 +1,7 @@
 import '@testing-library/jest-dom';
+import { MotionGlobalConfig } from 'framer-motion';
+
+MotionGlobalConfig.skipAnimations = true;
 
 if (typeof window !== 'undefined' && !window.IntersectionObserver) {
   window.IntersectionObserver = class IntersectionObserver {

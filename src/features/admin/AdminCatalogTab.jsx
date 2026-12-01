@@ -1,6 +1,8 @@
 import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
+  ChefHat,
   Edit3,
   Eye,
   EyeOff,
@@ -14,6 +16,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
 import { resolveMediaUrl } from '../../utils/media.js';
 import { ImageUploaderField } from '../../components/ui/ImageUploaderField.jsx';
+import { SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
 import { TopDownPlateSVG } from '../../components/ui/PlateIllustration.jsx';
 
 const EMPTY_PKG_FORM = {
@@ -22,13 +25,19 @@ const EMPTY_PKG_FORM = {
   category: 'Prasmanan',
   plateStyle: 'buffet',
   imageUrl: '',
+  rankLabel: '#Paket Pilihan Sajian',
+  rating: '4.9',
   price: 58000,
   hpp: 32000,
   minOrder: 40,
   chefName: 'Chef Feny Maharani',
+  chefTitle: 'Executive Nusantara Culinary Director',
+  chefQuote: 'Racikan rempah segar pilihan dengan standar mutu dan kebersihan Sajian Catering.',
   servingNote: 'Porsi penuh + perlengkapan saji standar Sajian Catering',
   allergensText: '',
   equipmentText: 'Chafing Dish Roll-Top\nPramusaji Berseragam',
+  videoDuration: '02:00',
+  videoHighlightsText: '',
   itemsText: '',
   isActive: true,
 };
@@ -44,7 +53,8 @@ const EMPTY_STALL_FORM = {
 };
 
 export function AdminCatalogTab() {
-  const { packages, stalls, savePackage, deletePackage, saveStall, deleteStall } = useApp();
+  const { config, packages, stalls, savePackage, deletePackage, saveStall, deleteStall } = useApp();
+  const chefsList = config?.chefs || [];
   const [subTab, setSubTab] = useState('packages');
 
   // Package form state
@@ -58,7 +68,13 @@ export function AdminCatalogTab() {
   const [stallError, setStallError] = useState('');
 
   const startCreatePkg = () => {
-    setPkgForm(EMPTY_PKG_FORM);
+    const defaultChef = chefsList[0];
+    setPkgForm({
+      ...EMPTY_PKG_FORM,
+      chefName: defaultChef?.name || EMPTY_PKG_FORM.chefName,
+      chefTitle: defaultChef?.title || EMPTY_PKG_FORM.chefTitle,
+      chefQuote: defaultChef?.quote || EMPTY_PKG_FORM.chefQuote,
+    });
     setPkgError('');
     setShowPkgForm(true);
   };
@@ -70,13 +86,19 @@ export function AdminCatalogTab() {
       category: pkg.category,
       plateStyle: pkg.plateStyle || 'buffet',
       imageUrl: pkg.imageUrl || '',
+      rankLabel: pkg.rankLabel || '#Paket Pilihan Sajian',
+      rating: pkg.rating || '4.9',
       price: pkg.price,
       hpp: pkg.hpp || 0,
       minOrder: pkg.minOrder,
       chefName: pkg.chefName || 'Chef Feny Maharani',
+      chefTitle: pkg.chefTitle || 'Culinary Specialist',
+      chefQuote: pkg.chefQuote || '',
       servingNote: pkg.servingNote || '',
       allergensText: (pkg.allergens || []).join(', '),
       equipmentText: (pkg.equipment || []).join('\n'),
+      videoDuration: pkg.videoDuration || '02:00',
+      videoHighlightsText: (pkg.videoHighlights || []).join('\n'),
       itemsText: (pkg.items || []).join('\n'),
       isActive: pkg.isActive !== false,
     });
@@ -84,10 +106,22 @@ export function AdminCatalogTab() {
     setShowPkgForm(true);
   };
 
+  const applyChefPreset = (chefId) => {
+    const found = chefsList.find((c) => c.id === chefId);
+    if (!found) return;
+    setPkgForm((p) => ({
+      ...p,
+      chefName: found.name,
+      chefTitle: found.title || p.chefTitle,
+      chefQuote: found.quote || p.chefQuote,
+    }));
+  };
+
   const handleSavePkg = async (e) => {
     e.preventDefault();
     setPkgError('');
     if (!pkgForm.name.trim()) return setPkgError('Nama paket wajib diisi.');
+    if (!pkgForm.chefName.trim()) return setPkgError('Nama Chef wajib diisi.');
     if (Number(pkgForm.hpp) >= Number(pkgForm.price)) return setPkgError('HPP harus lebih kecil dari harga jual.');
     const items = pkgForm.itemsText
       .split('\n')
@@ -102,16 +136,25 @@ export function AdminCatalogTab() {
         category: pkgForm.category,
         plateStyle: pkgForm.plateStyle,
         imageUrl: pkgForm.imageUrl.trim(),
+        rankLabel: pkgForm.rankLabel.trim() || '#Paket Pilihan Sajian',
+        rating: pkgForm.rating.trim() || '4.9',
         price: Number(pkgForm.price),
         hpp: Number(pkgForm.hpp),
         minOrder: Number(pkgForm.minOrder),
         chefName: pkgForm.chefName.trim(),
+        chefTitle: pkgForm.chefTitle.trim() || 'Culinary Specialist',
+        chefQuote: pkgForm.chefQuote.trim() || 'Racikan segar dengan standar mutu Sajian Catering.',
         servingNote: pkgForm.servingNote.trim(),
         allergens: pkgForm.allergensText
           .split(',')
           .map((s) => s.trim())
           .filter(Boolean),
         equipment: pkgForm.equipmentText
+          .split('\n')
+          .map((s) => s.trim())
+          .filter(Boolean),
+        videoDuration: pkgForm.videoDuration.trim() || '02:00',
+        videoHighlights: pkgForm.videoHighlightsText
           .split('\n')
           .map((s) => s.trim())
           .filter(Boolean),
@@ -173,47 +216,51 @@ export function AdminCatalogTab() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div>
-          <h3 className="font-extrabold text-lg text-brand-dark">Manajemen Katalog Menu, Additional &amp; Foto</h3>
+          <h3 className="font-extrabold text-lg text-brand-dark">Manajemen Katalog Menu, Chef, Additional &amp; Foto</h3>
           <p className="text-xs text-stone-500">
-            Kelola paket utama maupun additional menu / pondokan beserta foto realistis dan margin profit.
+            Kelola paket utama, kurasi Chef, additional menu / pondokan, foto realistis, dan margin profit.
           </p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
-          <div className="inline-flex rounded-xl border border-stone-200 bg-white p-1 shadow-sm">
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('packages');
-                setShowStallForm(false);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                subTab === 'packages' ? 'bg-brand-dark text-amber-300 shadow-sm' : 'text-stone-600 hover:text-brand-dark'
-              }`}
-            >
-              <LayoutGrid className="w-3.5 h-3.5" />
-              <span>Paket Utama ({packages.length})</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSubTab('stalls');
-                setShowPkgForm(false);
-              }}
-              className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-extrabold transition-all cursor-pointer ${
-                subTab === 'stalls' ? 'bg-brand-dark text-amber-300 shadow-sm' : 'text-stone-600 hover:text-brand-dark'
-              }`}
-            >
-              <UtensilsCrossed className="w-3.5 h-3.5" />
-              <span>Additional Menu ({stalls.length})</span>
-            </button>
+          <div className="inline-flex rounded-full bg-stone-100 p-1 ring-1 ring-black/[0.04]">
+            {[
+              { id: 'packages', label: `Paket Utama (${packages.length})`, icon: LayoutGrid },
+              { id: 'stalls', label: `Additional Menu (${stalls.length})`, icon: UtensilsCrossed },
+            ].map(({ id, label, icon: Icon }) => {
+              const active = subTab === id;
+              return (
+                <button
+                  key={id}
+                  type="button"
+                  onClick={() => {
+                    setSubTab(id);
+                    setShowPkgForm(false);
+                    setShowStallForm(false);
+                  }}
+                  className={`relative inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full text-xs font-extrabold transition-colors cursor-pointer ${
+                    active ? 'text-amber-300' : 'text-stone-600 hover:text-brand-dark'
+                  }`}
+                >
+                  {active && (
+                    <motion.span
+                      layoutId="admin-catalog-subtab"
+                      transition={SPRING_SNAPPY}
+                      className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
+                    />
+                  )}
+                  <Icon className="relative z-10 w-3.5 h-3.5" />
+                  <span className="relative z-10">{label}</span>
+                </button>
+              );
+            })}
           </div>
 
           {subTab === 'packages' ? (
             <button
               type="button"
               onClick={startCreatePkg}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-accent text-brand-dark font-extrabold text-xs shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-accent text-brand-dark font-extrabold text-xs shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Paket Baru</span>
@@ -222,7 +269,7 @@ export function AdminCatalogTab() {
             <button
               type="button"
               onClick={startCreateStall}
-              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-brand-accent text-brand-dark font-extrabold text-xs shadow-sm cursor-pointer"
+              className="inline-flex items-center gap-1.5 px-4 py-2 rounded-full bg-brand-accent text-brand-dark font-extrabold text-xs shadow-sm cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>Tambah Additional Menu</span>
@@ -237,10 +284,21 @@ export function AdminCatalogTab() {
       {subTab === 'packages' && (
         <div className="space-y-5">
           {showPkgForm && (
-            <form onSubmit={handleSavePkg} className="rounded-2xl border border-emerald-200 bg-[#FAF8F5] p-5 space-y-4">
-              <h4 className="font-extrabold text-sm text-brand-dark">
-                {pkgForm.id ? `Edit Paket: ${pkgForm.name}` : 'Tambah Paket Catering Baru'}
-              </h4>
+            <form onSubmit={handleSavePkg} className="rounded-3xl border border-emerald-200/80 bg-[#FBF9F5] p-5 sm:p-6 space-y-5">
+              <div className="flex items-center justify-between">
+                <h4 className="font-extrabold text-sm text-brand-dark">
+                  {pkgForm.id ? `Edit Paket: ${pkgForm.name}` : 'Tambah Paket Catering Baru'}
+                </h4>
+                <label className="inline-flex items-center gap-2 text-xs font-bold text-stone-700 cursor-pointer">
+                  <input
+                    type="checkbox"
+                    checked={pkgForm.isActive}
+                    onChange={(e) => setPkgForm((p) => ({ ...p, isActive: e.target.checked }))}
+                    className="w-4 h-4 rounded accent-emerald-900"
+                  />
+                  <span>Aktif di Katalog Publik</span>
+                </label>
+              </div>
 
               <ImageUploaderField
                 label="Foto Asli Paket Menu"
@@ -304,6 +362,26 @@ export function AdminCatalogTab() {
                   />
                 </div>
                 <div>
+                  <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Label Peringkat Showcase</label>
+                  <input
+                    type="text"
+                    value={pkgForm.rankLabel}
+                    onChange={(e) => setPkgForm((p) => ({ ...p, rankLabel: e.target.value }))}
+                    placeholder="#1 Paket Paling Dicintai"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
+                  />
+                </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Rating Tampil</label>
+                  <input
+                    type="text"
+                    value={pkgForm.rating}
+                    onChange={(e) => setPkgForm((p) => ({ ...p, rating: e.target.value }))}
+                    placeholder="4.9"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm font-bold"
+                  />
+                </div>
+                <div>
                   <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Gaya Ilustrasi Cadangan</label>
                   <select
                     value={pkgForm.plateStyle}
@@ -317,6 +395,73 @@ export function AdminCatalogTab() {
                     <option value="snack">Snack</option>
                   </select>
                 </div>
+              </div>
+
+              {/* Kurasi Chef Section */}
+              <div className="rounded-2xl bg-white p-4 ring-1 ring-amber-300/60 space-y-3">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                  <div className="flex items-center gap-2 text-brand-dark font-extrabold text-xs">
+                    <ChefHat className="w-4 h-4 text-amber-600" />
+                    <span>Kurasi Chef &amp; Catatan Showcase</span>
+                  </div>
+                  {chefsList.length > 0 && (
+                    <select
+                      aria-label="Pilih Chef dari Tim Chef"
+                      defaultValue=""
+                      onChange={(e) => {
+                        if (e.target.value) applyChefPreset(e.target.value);
+                      }}
+                      className="rounded-full border border-amber-300 bg-amber-50/70 px-3 py-1.5 text-xs font-bold text-amber-950 focus:outline-none focus:ring-2 focus:ring-amber-500"
+                    >
+                      <option value="">— Isi cepat dari Daftar Tim Chef —</option>
+                      {chefsList.map((chef) => (
+                        <option key={chef.id} value={chef.id}>
+                          {chef.name} ({chef.title})
+                        </option>
+                      ))}
+                    </select>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Nama Chef *</label>
+                    <input
+                      type="text"
+                      required
+                      aria-label="Nama Chef Paket"
+                      value={pkgForm.chefName}
+                      onChange={(e) => setPkgForm((p) => ({ ...p, chefName: e.target.value }))}
+                      placeholder="Contoh: Chef Feny Maharani"
+                      className="w-full rounded-xl border border-stone-300 bg-[#FBF9F5] focus:bg-white px-3 py-2 text-sm font-bold"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Jabatan / Gelar Chef</label>
+                    <input
+                      type="text"
+                      aria-label="Jabatan Chef Paket"
+                      value={pkgForm.chefTitle}
+                      onChange={(e) => setPkgForm((p) => ({ ...p, chefTitle: e.target.value }))}
+                      placeholder="Contoh: Executive Nusantara Culinary Director"
+                      className="w-full rounded-xl border border-stone-300 bg-[#FBF9F5] focus:bg-white px-3 py-2 text-sm"
+                    />
+                  </div>
+                  <div className="sm:col-span-2">
+                    <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Kutipan / Deskripsi Kurasi Chef</label>
+                    <textarea
+                      rows={2}
+                      aria-label="Kutipan Chef Paket"
+                      value={pkgForm.chefQuote}
+                      onChange={(e) => setPkgForm((p) => ({ ...p, chefQuote: e.target.value }))}
+                      placeholder="Ceritakan keunggulan racikan, teknik masak, dan bahan utama paket ini..."
+                      className="w-full rounded-xl border border-stone-300 bg-[#FBF9F5] focus:bg-white px-3 py-2 text-xs"
+                    />
+                  </div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
                 <div className="sm:col-span-2">
                   <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Catatan Porsi</label>
                   <input
@@ -326,7 +471,7 @@ export function AdminCatalogTab() {
                     className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-3">
+                <div>
                   <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Alergen (pisahkan koma)</label>
                   <input
                     type="text"
@@ -336,7 +481,7 @@ export function AdminCatalogTab() {
                     className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-sm"
                   />
                 </div>
-                <div className="sm:col-span-2">
+                <div>
                   <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Daftar Menu (satu per baris) *</label>
                   <textarea
                     rows={4}
@@ -355,6 +500,16 @@ export function AdminCatalogTab() {
                     className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-mono"
                   />
                 </div>
+                <div>
+                  <label className="block text-[11px] font-bold uppercase text-stone-600 mb-1">Highlight Setup (satu per baris)</label>
+                  <textarea
+                    rows={4}
+                    value={pkgForm.videoHighlightsText}
+                    onChange={(e) => setPkgForm((p) => ({ ...p, videoHighlightsText: e.target.value }))}
+                    placeholder="Contoh: Chafing Dish Gold + Meja Taplak Emerald"
+                    className="w-full rounded-xl border border-stone-300 bg-white px-3 py-2 text-xs font-mono"
+                  />
+                </div>
               </div>
 
               {pkgError && (
@@ -368,13 +523,13 @@ export function AdminCatalogTab() {
                 <button
                   type="button"
                   onClick={() => setShowPkgForm(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-600 cursor-pointer"
+                  className="px-4 py-2 rounded-full border border-stone-300 text-xs font-bold text-stone-600 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-brand-dark text-amber-300 text-xs font-extrabold cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-brand-dark text-amber-300 text-xs font-extrabold cursor-pointer"
                 >
                   Simpan Paket
                 </button>
@@ -403,14 +558,14 @@ export function AdminCatalogTab() {
                         </div>
                       )}
                       <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-brand-dark/90 text-amber-300">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-brand-dark/90 text-amber-300">
                           {p.category}
                         </span>
                         <button
                           type="button"
                           title={p.isActive === false ? 'Aktifkan paket' : 'Sembunyikan dari katalog publik'}
                           onClick={() => savePackage({ ...p, isActive: p.isActive === false })}
-                          className="p-1.5 rounded-lg bg-white/95 border border-stone-200 hover:bg-stone-100 cursor-pointer shadow-sm"
+                          className="p-1.5 rounded-full bg-white/95 border border-stone-200 hover:bg-stone-100 cursor-pointer shadow-sm"
                         >
                           {p.isActive === false ? (
                             <EyeOff className="w-3.5 h-3.5 text-stone-500" />
@@ -449,14 +604,14 @@ export function AdminCatalogTab() {
                     <button
                       type="button"
                       onClick={() => startEditPkg(p)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px] font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-stone-300 text-[11px] font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" /> Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => deletePackage(p.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-rose-200 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" /> Hapus
                     </button>
@@ -474,7 +629,7 @@ export function AdminCatalogTab() {
       {subTab === 'stalls' && (
         <div className="space-y-5">
           {showStallForm && (
-            <form onSubmit={handleSaveStall} className="rounded-2xl border border-amber-300 bg-[#FAF8F5] p-5 space-y-4">
+            <form onSubmit={handleSaveStall} className="rounded-3xl border border-amber-300 bg-[#FBF9F5] p-5 sm:p-6 space-y-4">
               <h4 className="font-extrabold text-sm text-brand-dark">
                 {stallForm.id ? `Edit Additional Menu: ${stallForm.name}` : 'Tambah Additional Menu / Pondokan Baru'}
               </h4>
@@ -556,13 +711,13 @@ export function AdminCatalogTab() {
                 <button
                   type="button"
                   onClick={() => setShowStallForm(false)}
-                  className="px-4 py-2 rounded-xl border border-stone-300 text-xs font-bold text-stone-600 cursor-pointer"
+                  className="px-4 py-2 rounded-full border border-stone-300 text-xs font-bold text-stone-600 cursor-pointer"
                 >
                   Batal
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-brand-dark text-amber-300 text-xs font-extrabold cursor-pointer"
+                  className="px-5 py-2 rounded-full bg-brand-dark text-amber-300 text-xs font-extrabold cursor-pointer"
                 >
                   Simpan Additional Menu
                 </button>
@@ -592,14 +747,14 @@ export function AdminCatalogTab() {
                         </div>
                       )}
                       <div className="absolute top-2 left-2 right-2 flex items-center justify-between">
-                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-md bg-brand-dark/90 text-amber-300">
+                        <span className="text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-brand-dark/90 text-amber-300">
                           Additional
                         </span>
                         <button
                           type="button"
                           title={stall.isActive === false ? 'Aktifkan additional menu' : 'Sembunyikan dari katalog publik'}
                           onClick={() => saveStall({ ...stall, isActive: stall.isActive === false })}
-                          className="p-1.5 rounded-lg bg-white/95 border border-stone-200 hover:bg-stone-100 cursor-pointer shadow-sm"
+                          className="p-1.5 rounded-full bg-white/95 border border-stone-200 hover:bg-stone-100 cursor-pointer shadow-sm"
                         >
                           {stall.isActive === false ? (
                             <EyeOff className="w-3.5 h-3.5 text-stone-500" />
@@ -636,14 +791,14 @@ export function AdminCatalogTab() {
                     <button
                       type="button"
                       onClick={() => startEditStall(stall)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-stone-300 text-[11px] font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-stone-300 text-[11px] font-bold text-stone-700 hover:bg-stone-50 cursor-pointer"
                     >
                       <Edit3 className="w-3 h-3" /> Edit
                     </button>
                     <button
                       type="button"
                       onClick={() => deleteStall(stall.id)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-rose-200 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
+                      className="inline-flex items-center gap-1 px-3 py-1.5 rounded-full border border-rose-200 text-[11px] font-bold text-rose-700 hover:bg-rose-50 cursor-pointer"
                     >
                       <Trash2 className="w-3 h-3" /> Hapus
                     </button>

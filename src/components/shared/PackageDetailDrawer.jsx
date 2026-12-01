@@ -12,10 +12,19 @@ import {
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
 import { resolveMediaUrl } from '../../utils/media.js';
-import { TopDownPlateSVG } from '../ui/PlateIllustration.jsx';
+import { PlatedDishFrame } from '../ui/PlatedDishFrame.jsx';
 
 export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
-  const { likedIds, toggleLikePackage } = useApp();
+  const { likedIds, toggleLikePackage, config } = useApp();
+  const displaySettings = config?.displaySettings || {
+    frameStyle: 'plate-round',
+    plateRim: 'porcelain-gold',
+    showOrbitRing: true,
+  };
+  const matchedChef = (config?.chefs || []).find(
+    (c) => c.name.trim().toLowerCase() === String(pkg?.chefName || '').trim().toLowerCase()
+  );
+  const chefPhotoSrc = resolveMediaUrl(matchedChef?.photoUrl || '');
 
   useEffect(() => {
     if (!pkg) return undefined;
@@ -64,24 +73,30 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
           </div>
 
           <div className="p-6 space-y-5">
-            {pkg.imageUrl && (
-              <div className="relative aspect-[16/10] w-full rounded-2xl overflow-hidden border border-amber-200/80 shadow-md bg-stone-100">
-                <img
-                  src={resolveMediaUrl(pkg.imageUrl)}
-                  alt={pkg.name}
-                  className="w-full h-full object-cover"
-                />
-                <div className="absolute inset-0 bg-gradient-to-t from-black/45 via-transparent to-transparent pointer-events-none" />
-                <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-xs font-extrabold text-white bg-brand-dark/90 px-3 py-1 rounded-full border border-amber-400/40">
-                  <ShieldCheck className="w-3.5 h-3.5 text-amber-400" /> Foto Sajian Asli • Halal &amp; SLHS
-                </span>
-              </div>
-            )}
+            <PlatedDishFrame
+              src={pkg.imageUrl}
+              alt={pkg.name}
+              plateStyle={pkg.plateStyle}
+              frameStyle={displaySettings.frameStyle}
+              plateRim={displaySettings.plateRim}
+              showOrbitRing={displaySettings.showOrbitRing !== false}
+              size="drawer"
+            >
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-dark bg-white/95 backdrop-blur-md px-3 py-1 rounded-full shadow-sm ring-1 ring-black/[0.05]">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Foto Sajian Asli • Halal &amp; SLHS
+              </span>
+            </PlatedDishFrame>
 
-            <div className="flex items-center gap-4 rounded-2xl bg-white border border-stone-200 p-4 shadow-sm">
-              {!pkg.imageUrl && (
-                <div className="animate-rotate-slow shrink-0">
-                  <TopDownPlateSVG styleType={pkg.plateStyle} size="medium" />
+            <div className="flex items-center gap-4 rounded-2xl bg-white ring-1 ring-black/[0.05] p-4 shadow-sm">
+              {chefPhotoSrc ? (
+                <img
+                  src={chefPhotoSrc}
+                  alt={pkg.chefName}
+                  className="w-12 h-12 rounded-full object-cover ring-2 ring-amber-400/50 shrink-0"
+                />
+              ) : (
+                <div className="w-12 h-12 rounded-full bg-brand-dark text-amber-300 font-black text-xs flex items-center justify-center ring-2 ring-amber-400/40 shrink-0">
+                  {(pkg.chefName || 'SC').replace(/^Chef\s+/i, '').slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="space-y-1 flex-1">
