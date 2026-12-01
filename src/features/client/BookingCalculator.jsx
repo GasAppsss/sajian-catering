@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   AlertCircle,
   ArrowLeft,
@@ -20,7 +20,7 @@ import { useApp } from '../../context/AppContext.jsx';
 import { copyTextSafe, formatRupiah, formatTanggalIndo, getDateOffset } from '../../utils/format.js';
 import { calculateOrderPricing } from '../../utils/pricing.js';
 import { Modal } from '../../components/ui/Modal.jsx';
-import { EASE_SILK, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
+import { BubbleSwapStage, SPRING_BUBBLE } from '../../components/ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 import { AnimatedCounter, MagneticButton } from '../../components/ui/Reveal.jsx';
 import { CapacityCalendar } from './CapacityCalendar.jsx';
@@ -192,7 +192,7 @@ export function BookingCalculator({
                 {isActive && (
                   <motion.span
                     layoutId="booking-step-pill"
-                    transition={SPRING_SNAPPY}
+                    transition={SPRING_BUBBLE}
                     className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
                   />
                 )}
@@ -212,14 +212,7 @@ export function BookingCalculator({
         {/* Left Workspace Pane */}
         <div className="lg:col-span-7 flex flex-col min-h-0 surface-card-soft rounded-[26px] overflow-hidden">
           <div className="flex-1 min-h-0 overflow-y-auto clean-scroll p-4 sm:p-5">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={step}
-                initial={{ opacity: 0, x: 14 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -12 }}
-                transition={{ duration: 0.24, ease: EASE_SILK }}
-              >
+            <BubbleSwapStage swapKey={step}>
                 {step === 1 && (
                   <div className="space-y-4">
                     <div className="flex items-center gap-3.5 p-3.5 rounded-2xl bg-[#FBF9F5] ring-1 ring-black/[0.04]">
@@ -447,8 +440,7 @@ export function BookingCalculator({
                     </div>
                   </div>
                 )}
-              </motion.div>
-            </AnimatePresence>
+            </BubbleSwapStage>
           </div>
 
           <div className="shrink-0 px-4 py-3 bg-[#FBF9F5] border-t border-stone-200/70 flex items-center justify-between">

@@ -125,9 +125,9 @@ export function PlatedDishFrame({
             <div className="pointer-events-none absolute w-[290px] h-[290px] sm:w-[350px] sm:h-[350px] rounded-full bg-gradient-to-tr from-emerald-800/10 via-amber-400/10 to-transparent blur-2xl" />
           </>
         )}
-        <div className="pointer-events-none absolute -bottom-3 w-56 sm:w-64 h-7 rounded-full bg-emerald-950/20 blur-xl" />
+        <div className="pointer-events-none absolute -bottom-3 w-56 sm:w-64 h-7 rounded-full bg-emerald-950/20 blur-xl animate-dish-shadow" />
         <div
-          className={`relative w-[264px] h-[264px] sm:w-[324px] sm:h-[324px] xl:w-[348px] xl:h-[348px] rounded-full p-3.5 sm:p-4 transition-transform duration-700 group-hover:scale-[1.03] group-hover:rotate-2 ${rim.outer}`}
+          className={`relative w-[264px] h-[264px] sm:w-[324px] sm:h-[324px] xl:w-[348px] xl:h-[348px] rounded-full p-3.5 sm:p-4 animate-dish-levitate transition-transform duration-700 group-hover:scale-[1.03] group-hover:rotate-2 ${rim.outer}`}
         >
           <div className={`w-full h-full rounded-full overflow-hidden bg-stone-100 relative ${rim.innerRing}`}>
             {imgSrc ? (
@@ -205,7 +205,9 @@ export function PlatedDishFrame({
   return (
     <div className={`relative flex items-center justify-center ${className}`}>
       <div
-        className={`relative ${frameDimension} overflow-hidden p-2 bg-white/95 shadow-[0_24px_60px_-14px_rgba(6,78,59,0.2)] ring-1 ring-amber-400/35 ${radiusClass}`}
+        className={`relative ${frameDimension} overflow-hidden p-2 bg-white/95 shadow-[0_24px_60px_-14px_rgba(6,78,59,0.2)] ring-1 ring-amber-400/35 ${
+          size === 'hero' ? 'animate-dish-levitate' : ''
+        } ${radiusClass}`}
       >
         <div className={`w-full h-full overflow-hidden bg-stone-100 ${radiusClass}`}>
           {imgSrc ? (

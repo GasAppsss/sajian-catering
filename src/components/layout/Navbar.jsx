@@ -21,7 +21,7 @@ import {
 } from 'lucide-react';
 import { ROLE_META, ROLES } from '../../config/rbac.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { EASE_SILK, SPRING_SNAPPY } from '../ui/MotionPrimitives.jsx';
+import { EASE_SILK, SPRING_BUBBLE } from '../ui/MotionPrimitives.jsx';
 
 const IS_DEV_PREVIEW = Boolean(import.meta.env.BASE_URL?.includes('/preview'));
 
@@ -155,7 +155,7 @@ export function Navbar({ activePublicTab = 'beranda', onSelectPublicTab, selecte
                 {isActive && (
                   <motion.span
                     layoutId="public-nav-pill"
-                    transition={SPRING_SNAPPY}
+                    transition={SPRING_BUBBLE}
                     className="absolute inset-0 rounded-full bg-brand-dark shadow-md shadow-emerald-950/20"
                   />
                 )}

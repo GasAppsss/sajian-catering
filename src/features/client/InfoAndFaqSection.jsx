@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Award,
   ChevronDown,
@@ -16,7 +16,7 @@ import {
 } from 'lucide-react';
 import { ROLES } from '../../config/rbac.js';
 import { useApp } from '../../context/AppContext.jsx';
-import { EASE_SILK, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
+import { BubbleSwapStage, SPRING_BUBBLE } from '../../components/ui/MotionPrimitives.jsx';
 
 export function InfoAndFaqSection({ onOpenTeamAuth }) {
   const { config } = useApp();
@@ -50,7 +50,7 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
                 {isActive && (
                   <motion.span
                     layoutId="info-subtab-pill"
-                    transition={SPRING_SNAPPY}
+                    transition={SPRING_BUBBLE}
                     className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
                   />
                 )}
@@ -62,14 +62,7 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
         </div>
 
         <div className="flex-1 min-h-0 overflow-y-auto clean-scroll p-5 sm:p-7 bg-[#FBF9F5]/40">
-          <AnimatePresence mode="wait" initial={false}>
-            <motion.div
-              key={activeTab}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.25, ease: EASE_SILK }}
-            >
+          <BubbleSwapStage swapKey={activeTab}>
           {activeTab === 'about' && (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-8 items-start animate-card-reveal">
               <div className="lg:col-span-5 space-y-4">
@@ -266,8 +259,7 @@ export function InfoAndFaqSection({ onOpenTeamAuth }) {
               </div>
             </div>
           )}
-            </motion.div>
-          </AnimatePresence>
+          </BubbleSwapStage>
         </div>
       </div>
     </section>

@@ -1,4 +1,6 @@
 import React, { useEffect } from 'react';
+import { motion } from 'framer-motion';
+import { EASE_SILK, SPRING_BUBBLE_POP } from './MotionPrimitives.jsx';
 
 export function Modal({ isOpen, onClose, children, maxWidth = 'max-w-lg', className = '' }) {
   useEffect(() => {
@@ -13,18 +15,24 @@ export function Modal({ isOpen, onClose, children, maxWidth = 'max-w-lg', classN
   if (!isOpen) return null;
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
-      className={`fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-backdrop-zoom ${className}`}
+      initial={{ opacity: 0.01 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.2, ease: EASE_SILK }}
+      className={`fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex items-center justify-center p-4 ${className}`}
       onClick={onClose}
     >
-      <div
-        className={`w-full ${maxWidth} animate-scale-in`}
+      <motion.div
+        initial={{ opacity: 0.01, scale: 0.88, y: 18 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={SPRING_BUBBLE_POP}
+        className={`w-full ${maxWidth}`}
         onClick={(e) => e.stopPropagation()}
       >
         {children}
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

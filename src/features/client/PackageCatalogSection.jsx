@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { CheckCircle2, Eye, Search, ShoppingBag, Star } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
-import { SPRING_SNAPPY, StaggerGrid, StaggerItem } from '../../components/ui/MotionPrimitives.jsx';
+import { SPRING_BUBBLE, StaggerGrid, StaggerItem } from '../../components/ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 
 export function PackageCatalogSection({ onSelectPackageForBooking, onOpenDetailDrawer }) {
@@ -68,7 +68,7 @@ export function PackageCatalogSection({ onSelectPackageForBooking, onOpenDetailD
                     {isActive && (
                       <motion.span
                         layoutId="catalog-cat-pill"
-                        transition={SPRING_SNAPPY}
+                        transition={SPRING_BUBBLE}
                         className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
                       />
                     )}
@@ -97,11 +97,12 @@ export function PackageCatalogSection({ onSelectPackageForBooking, onOpenDetailD
           key={`${selectedCategory}-${query}`}
           className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
         >
-          {filtered.map((pkg) => (
-            <StaggerItem key={pkg.id}>
+          {filtered.map((pkg, idx) => (
+            <StaggerItem key={pkg.id} index={idx}>
               <motion.article
-                whileHover={{ y: -4 }}
-                transition={SPRING_SNAPPY}
+                whileHover={{ y: -6, scale: 1.016 }}
+                whileTap={{ scale: 0.985 }}
+                transition={SPRING_BUBBLE}
                 className="group surface-card-soft rounded-[26px] overflow-hidden flex flex-col justify-between h-full"
               >
                 <div>
@@ -164,7 +165,9 @@ export function PackageCatalogSection({ onSelectPackageForBooking, onOpenDetailD
                   <div className="flex items-center gap-1.5">
                     <motion.button
                       type="button"
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={{ scale: 1.04 }}
+                      whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+                      transition={SPRING_BUBBLE}
                       onClick={() => onOpenDetailDrawer(pkg)}
                       className="inline-flex items-center justify-center gap-1 h-9 px-3 rounded-full bg-stone-100/90 hover:bg-amber-50 text-stone-700 hover:text-brand-dark font-bold text-xs transition-colors cursor-pointer"
                     >
@@ -173,7 +176,9 @@ export function PackageCatalogSection({ onSelectPackageForBooking, onOpenDetailD
                     </motion.button>
                     <motion.button
                       type="button"
-                      whileTap={{ scale: 0.95 }}
+                      whileHover={{ scale: 1.05 }}
+                      whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+                      transition={SPRING_BUBBLE}
                       onClick={() => onSelectPackageForBooking(pkg)}
                       className="inline-flex items-center justify-center gap-1.5 h-9 px-4 rounded-full bg-brand-dark hover:opacity-95 text-amber-300 font-extrabold text-xs shadow-sm cursor-pointer"
                     >

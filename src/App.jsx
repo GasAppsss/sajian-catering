@@ -1,11 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2, Lock, MapPin, Phone } from 'lucide-react';
 import { Navbar, PUBLIC_TABS } from './components/layout/Navbar.jsx';
 import { FloatingWhatsAppButton } from './components/shared/FloatingWhatsAppButton.jsx';
 import { OrderTrackerModal } from './components/shared/OrderTrackerModal.jsx';
 import { PackageDetailDrawer } from './components/shared/PackageDetailDrawer.jsx';
-import { PageTransitionStage, SPRING_SNAPPY } from './components/ui/MotionPrimitives.jsx';
+import {
+  BubbleAmbientField,
+  PageTransitionStage,
+  SPRING_BUBBLE,
+  SPRING_BUBBLE_POP,
+} from './components/ui/MotionPrimitives.jsx';
 import { ROLES, SCOPES } from './config/rbac.js';
 import { AppProvider, useApp } from './context/AppContext.jsx';
 import { AdminDashboardView } from './features/admin/AdminDashboardView.jsx';
@@ -71,21 +76,26 @@ function AppShell() {
     navigateView('staff-login');
   };
 
+  const didReadQueryRef = useRef(false);
+
   useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const loginParam = params.get('login');
-    if (params.get('dev') === '1' || loginParam === 'developer') {
-      setAuthPortalPreset({ initialRole: ROLES.DEVELOPER, initialMode: 'login' });
-      navigateView('staff-login');
-    } else if (loginParam === 'forgot') {
-      setAuthPortalPreset({ initialRole: ROLES.ADMIN, initialMode: 'forgot' });
-      navigateView('staff-login');
-    } else if (loginParam === 'admin') {
-      setAuthPortalPreset({ initialRole: ROLES.ADMIN, initialMode: 'login' });
-      navigateView('staff-login');
-    } else if (params.get('portal') === 'staff' || loginParam === 'kitchen') {
-      setAuthPortalPreset({ initialRole: ROLES.KITCHEN, initialMode: 'login' });
-      navigateView('staff-login');
+    if (!didReadQueryRef.current) {
+      didReadQueryRef.current = true;
+      const params = new URLSearchParams(window.location.search);
+      const loginParam = params.get('login');
+      if (params.get('dev') === '1' || loginParam === 'developer') {
+        setAuthPortalPreset({ initialRole: ROLES.DEVELOPER, initialMode: 'login' });
+        navigateView('staff-login');
+      } else if (loginParam === 'forgot') {
+        setAuthPortalPreset({ initialRole: ROLES.ADMIN, initialMode: 'forgot' });
+        navigateView('staff-login');
+      } else if (loginParam === 'admin') {
+        setAuthPortalPreset({ initialRole: ROLES.ADMIN, initialMode: 'login' });
+        navigateView('staff-login');
+      } else if (params.get('portal') === 'staff' || loginParam === 'kitchen') {
+        setAuthPortalPreset({ initialRole: ROLES.KITCHEN, initialMode: 'login' });
+        navigateView('staff-login');
+      }
     }
 
     const onKeyDown = (e) => {
@@ -221,8 +231,9 @@ function AppShell() {
     }
 
     return (
-      <main className="flex-1 min-h-0 overflow-hidden pb-16 md:pb-0 relative">
-        <PageTransitionStage viewKey={activePublicTab} direction={tabDirection} className="h-full w-full">
+      <main className="flex-1 min-h-0 overflow-y-auto md:overflow-hidden pb-20 md:pb-0 relative bg-gradient-to-br from-[#FBF9F5] via-[#F7F3EB] to-[#EFEAE0]">
+        <BubbleAmbientField />
+        <PageTransitionStage viewKey={activePublicTab} direction={tabDirection} className="relative z-10 h-full w-full">
           {renderPublicTab()}
         </PageTransitionStage>
       </main>
@@ -325,7 +336,7 @@ function AppShell() {
                     {isActive && (
                       <motion.span
                         layoutId="mobile-nav-pill"
-                        transition={SPRING_SNAPPY}
+                        transition={SPRING_BUBBLE}
                         className="absolute inset-0 rounded-2xl bg-emerald-50 ring-1 ring-emerald-900/10"
                       />
                     )}
@@ -359,9 +370,10 @@ function AppShell() {
         <AnimatePresence>
           {toastMessage && (
             <motion.div
-              initial={{ opacity: 0, y: 18, scale: 0.96 }}
+              initial={{ opacity: 0, y: 20, scale: 0.9 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
-              exit={{ opacity: 0, y: 12, scale: 0.96 }}
+              exit={{ opacity: 0, y: 12, scale: 0.92 }}
+              transition={SPRING_BUBBLE_POP}
               role="status"
               aria-live="polite"
               className="no-print fixed bottom-20 md:bottom-14 right-6 z-50 bg-brand-dark text-white px-5 py-3.5 rounded-2xl shadow-2xl border border-amber-400/50 flex items-center gap-3 text-sm font-semibold max-w-md"
@@ -375,8 +387,9 @@ function AppShell() {
         {activeRole !== ROLES.CLIENT && activeView === 'showcase' && (
           <div className="no-print fixed bottom-20 md:bottom-14 left-5 z-40">
             <motion.button
-              whileHover={{ scale: 1.03 }}
-              whileTap={{ scale: 0.96 }}
+              whileHover={{ scale: 1.05, y: -2 }}
+              whileTap={{ scaleX: 1.04, scaleY: 0.93 }}
+              transition={SPRING_BUBBLE}
               type="button"
               onClick={() =>
                 navigateView(

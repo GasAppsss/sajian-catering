@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   Award,
   CalendarOff,
@@ -17,7 +17,7 @@ import {
 import { useApp } from '../../context/AppContext.jsx';
 import { resolveMediaUrl } from '../../utils/media.js';
 import { ImageUploaderField } from '../../components/ui/ImageUploaderField.jsx';
-import { EASE_SILK, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
+import { BubbleSwapStage, SPRING_BUBBLE } from '../../components/ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 
 const EMPTY_CHEF = {
@@ -217,7 +217,7 @@ export function AdminSettingsTab() {
               {isActive && (
                 <motion.span
                   layoutId="admin-settings-subtab"
-                  transition={SPRING_SNAPPY}
+                  transition={SPRING_BUBBLE}
                   className="absolute inset-0 rounded-full bg-brand-dark shadow-sm"
                 />
               )}
@@ -228,14 +228,7 @@ export function AdminSettingsTab() {
         })}
       </div>
 
-      <AnimatePresence mode="wait" initial={false}>
-        <motion.div
-          key={section}
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -8 }}
-          transition={{ duration: 0.22, ease: EASE_SILK }}
-        >
+      <BubbleSwapStage swapKey={section}>
           {/* =========================================
               1. IDENTITAS, FRAME MENU & KONTAK
           ========================================= */}
@@ -904,8 +897,7 @@ export function AdminSettingsTab() {
               </div>
             </div>
           )}
-        </motion.div>
-      </AnimatePresence>
+      </BubbleSwapStage>
     </form>
   );
 }

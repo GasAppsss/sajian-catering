@@ -1,7 +1,8 @@
 import { fireEvent, render, screen } from '@testing-library/react';
 import React from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 import App from '../App.jsx';
+import { AppErrorBoundary } from '../components/ui/AppErrorBoundary.jsx';
 
 describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   beforeEach(() => {
@@ -206,5 +207,37 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: /Kunci Jadwal & Buat Pesanan/i }));
     expect(screen.getByText(/Masukkan nomor WhatsApp aktif minimal 9 digit angka/i)).toBeInTheDocument();
+  });
+
+  it('switches rapidly across all 5 tabs without blank screen or empty content', () => {
+    render(<App />);
+    const navButtons = [
+      { label: /Menu Paket/i, heading: 'Katalog Paket Catering Pilihan' },
+      { label: /Additional Menu/i, heading: 'Lengkapi Jamuan dengan Pondokan Favorit' },
+      { label: /Booking & Jadwal/i, heading: 'Kalkulator Estimasi Biaya & Formulir Booking' },
+      { label: /Profil & FAQ/i, heading: 'Standar Mutu & Dapur' },
+      { label: /Menu Paket/i, heading: 'Katalog Paket Catering Pilihan' },
+      { label: /Booking & Jadwal/i, heading: 'Kalkulator Estimasi Biaya & Formulir Booking' },
+      { label: /^Beranda$/i, heading: 'Pesan Paket Ini' },
+    ];
+    for (const step of navButtons) {
+      fireEvent.click(screen.getAllByRole('button', { name: step.label })[0]);
+      expect(screen.getByText(step.heading)).toBeInTheDocument();
+    }
+  });
+
+  it('catches unexpected render errors inside AppErrorBoundary instead of showing a blank screen', () => {
+    const spy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    function BrokenChild() {
+      throw new Error('Simulasi crash');
+    }
+    render(
+      <AppErrorBoundary>
+        <BrokenChild />
+      </AppErrorBoundary>
+    );
+    expect(screen.getByText('Tampilan Perlu Dimuat Ulang')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Muat Ulang/i })).toBeInTheDocument();
+    spy.mockRestore();
   });
 });

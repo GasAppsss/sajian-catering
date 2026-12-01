@@ -3,7 +3,7 @@ import { motion } from 'framer-motion';
 import { ArrowRight, Check, Minus, Plus, Search, Sparkles, UtensilsCrossed } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
-import { SPRING_SNAPPY, StaggerGrid, StaggerItem } from '../../components/ui/MotionPrimitives.jsx';
+import { SPRING_BUBBLE, StaggerGrid, StaggerItem } from '../../components/ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 
 export function AdditionalMenuSection({
@@ -75,8 +75,9 @@ export function AdditionalMenuSection({
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.02 }}
-            whileTap={{ scale: 0.97 }}
+            whileHover={{ scale: 1.04, y: -1 }}
+            whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+            transition={SPRING_BUBBLE}
             onClick={onProceedToBooking}
             className="inline-flex items-center gap-2 h-9 px-4 rounded-full bg-brand-dark hover:opacity-95 text-amber-300 text-xs font-extrabold shadow-md shadow-emerald-950/15 cursor-pointer transition-all"
           >
@@ -102,15 +103,16 @@ export function AdditionalMenuSection({
             key={query}
             className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5"
           >
-            {filtered.map((stall) => {
+            {filtered.map((stall, idx) => {
               const isSelected = Boolean(selectedStalls[stall.id]?.selected);
               const stallPax = selectedStalls[stall.id]?.pax || Math.max(40, defaultPax);
 
               return (
-                <StaggerItem key={stall.id}>
+                <StaggerItem key={stall.id} index={idx}>
                   <motion.article
-                    whileHover={{ y: -4 }}
-                    transition={SPRING_SNAPPY}
+                    whileHover={{ y: -6, scale: 1.016 }}
+                    whileTap={{ scale: 0.985 }}
+                    transition={SPRING_BUBBLE}
                     className={`group rounded-[26px] overflow-hidden transition-all duration-300 flex flex-col justify-between h-full bg-white ${
                       isSelected
                         ? 'ring-2 ring-amber-400 shadow-[0_18px_40px_-14px_rgba(245,158,11,0.3)]'

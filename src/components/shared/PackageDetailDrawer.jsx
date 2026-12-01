@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -12,6 +13,7 @@ import {
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
 import { resolveMediaUrl } from '../../utils/media.js';
+import { EASE_SILK, SPRING_BUBBLE_FLOAT } from '../ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../ui/PlatedDishFrame.jsx';
 
 export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
@@ -39,15 +41,21 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
   const isLiked = Boolean(likedIds[pkg.id]);
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={`Detail paket ${pkg.name}`}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end animate-backdrop-zoom"
+      initial={{ opacity: 0.01 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.22, ease: EASE_SILK }}
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex justify-end"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-lg bg-[#FAF8F5] h-full overflow-y-auto shadow-2xl border-l border-amber-400/30 flex flex-col justify-between animate-slide-in-right"
+      <motion.div
+        initial={{ x: 64, opacity: 0.01, scale: 0.98 }}
+        animate={{ x: 0, opacity: 1, scale: 1 }}
+        transition={SPRING_BUBBLE_FLOAT}
+        className="w-full max-w-lg bg-[#FAF8F5] h-full overflow-y-auto clean-scroll shadow-2xl border-l border-amber-400/30 flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >
         <div>
@@ -204,7 +212,7 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

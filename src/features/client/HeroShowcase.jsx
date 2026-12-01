@@ -1,5 +1,5 @@
 import React, { useEffect, useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -20,7 +20,12 @@ import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah, getSplitTitle } from '../../utils/format.js';
 import { resolveMediaUrl } from '../../utils/media.js';
 import { Modal } from '../../components/ui/Modal.jsx';
-import { EASE_SILK, SPRING_GENTLE, SPRING_SNAPPY } from '../../components/ui/MotionPrimitives.jsx';
+import {
+  BubbleSwapStage,
+  EASE_SILK,
+  SPRING_BUBBLE,
+  SPRING_BUBBLE_FLOAT,
+} from '../../components/ui/MotionPrimitives.jsx';
 import { PlatedDishFrame } from '../../components/ui/PlatedDishFrame.jsx';
 
 function getInitials(name = '') {
@@ -75,97 +80,111 @@ export function HeroShowcase({
     return () => window.removeEventListener('keydown', onKey);
   });
 
-  if (!currentShowPkg) return null;
+  if (!currentShowPkg) {
+    return (
+      <section className="sc-container h-full flex items-center justify-center py-10">
+        <div className="surface-glass rounded-[28px] p-8 text-center max-w-md space-y-3">
+          <h2 className="text-lg font-extrabold text-brand-dark">Katalog Paket Sedang Disiapkan</h2>
+          <p className="text-xs text-stone-600">
+            Silakan buka tab Menu Paket atau hubungi Admin untuk mengaktifkan paket catering unggulan.
+          </p>
+          <button
+            type="button"
+            onClick={onOpenCatalog}
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-full bg-brand-dark text-amber-300 text-xs font-extrabold cursor-pointer"
+          >
+            <LayoutGrid className="w-3.5 h-3.5" />
+            <span>Buka Menu Paket</span>
+          </button>
+        </div>
+      </section>
+    );
+  }
   const isLiked = Boolean(likedIds[currentShowPkg.id]);
   const chefPhotoSrc = resolveMediaUrl(matchedChef?.photoUrl || '');
 
   return (
     <section
       id="hero-showcase-section"
-      className="relative h-full overflow-y-auto lg:overflow-hidden bg-gradient-to-br from-[#FBF9F5] via-[#F7F3EB] to-[#EFEAE0] flex flex-col justify-between"
+      className="relative h-full overflow-y-auto lg:overflow-hidden flex flex-col justify-between"
     >
-      {/* Ultra-soft organic ambient glow */}
-      <div className="pointer-events-none absolute inset-0 overflow-hidden z-0">
-        <div className="absolute -top-24 -left-24 w-[420px] h-[420px] rounded-full bg-emerald-800/[0.06] blur-3xl" />
-        <div className="absolute top-1/3 right-[-10%] w-[380px] h-[380px] rounded-full bg-amber-400/[0.09] blur-3xl" />
-        <div className="absolute bottom-[-15%] left-1/3 w-[340px] h-[340px] rounded-full bg-emerald-700/[0.05] blur-3xl" />
-      </div>
-
       <div className="sc-container flex-1 min-h-0 flex items-center py-4 lg:py-2 relative z-10">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-7 items-center w-full">
-          {/* Left: Sculpted Plated Dish Showcase with Rotational Arc Spring */}
+          {/* Left: Sculpted Plated Dish Showcase with Buoyant Air-Bubble Arc Spring */}
           <div className="lg:col-span-5 flex items-center justify-center relative py-2">
-            <AnimatePresence mode="wait" initial={false} custom={slideDir}>
-              <motion.div
-                key={`${currentShowPkg.id}-${displaySettings.frameStyle}-${displaySettings.plateRim}`}
-                custom={slideDir}
-                initial={{
-                  opacity: 0,
-                  x: slideDir * 48,
-                  rotate: displaySettings.frameStyle === 'plate-round' ? slideDir * 22 : 0,
-                  scale: 0.9,
-                }}
-                animate={{ opacity: 1, x: 0, rotate: 0, scale: 1 }}
-                exit={{
-                  opacity: 0,
-                  x: slideDir * -44,
-                  rotate: displaySettings.frameStyle === 'plate-round' ? slideDir * -18 : 0,
-                  scale: 0.92,
-                }}
-                transition={SPRING_GENTLE}
-                onClick={() => handleSelect(activeIndex + 1)}
-                title="Klik hidangan untuk memutar ke paket berikutnya"
-                className="group relative cursor-pointer"
+            <motion.div
+              key={`${currentShowPkg.id}-${displaySettings.frameStyle}-${displaySettings.plateRim}`}
+              initial={{
+                opacity: 0.01,
+                x: slideDir * 44,
+                y: 16,
+                rotate: displaySettings.frameStyle === 'plate-round' ? slideDir * 18 : 0,
+                scale: 0.86,
+              }}
+              animate={{ opacity: 1, x: 0, y: 0, rotate: 0, scale: 1 }}
+              transition={{
+                x: SPRING_BUBBLE_FLOAT,
+                y: SPRING_BUBBLE_FLOAT,
+                rotate: SPRING_BUBBLE_FLOAT,
+                scale: SPRING_BUBBLE_FLOAT,
+                opacity: { duration: 0.26, ease: EASE_SILK },
+              }}
+              whileHover={{ scale: 1.04, y: -6 }}
+              whileTap={{ scaleX: 1.05, scaleY: 0.94 }}
+              onClick={() => handleSelect(activeIndex + 1)}
+              title="Klik hidangan untuk memutar ke paket berikutnya"
+              className="group relative cursor-pointer"
+            >
+              <PlatedDishFrame
+                src={currentShowPkg.imageUrl}
+                alt={currentShowPkg.name}
+                plateStyle={currentShowPkg.plateStyle}
+                frameStyle={displaySettings.frameStyle}
+                plateRim={displaySettings.plateRim}
+                showOrbitRing={displaySettings.showOrbitRing !== false}
+                size="hero"
               >
-                <PlatedDishFrame
-                  src={currentShowPkg.imageUrl}
-                  alt={currentShowPkg.name}
-                  plateStyle={currentShowPkg.plateStyle}
-                  frameStyle={displaySettings.frameStyle}
-                  plateRim={displaySettings.plateRim}
-                  showOrbitRing={displaySettings.showOrbitRing !== false}
-                  size="hero"
-                >
-                  {/* Floating Frosted Glass Category & Rating Badges */}
-                  <div className="absolute -top-1 left-2 sm:left-0 z-20 flex items-center gap-1.5">
-                    <span className="px-3 py-1 rounded-full bg-brand-dark/95 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider shadow-lg backdrop-blur-md">
-                      {currentShowPkg.category}
-                    </span>
-                  </div>
+                {/* Floating Frosted Glass Category & Rating Badges (staggered buoyant bob) */}
+                <div className="absolute -top-1 left-2 sm:left-0 z-20 flex items-center gap-1.5 animate-badge-bob">
+                  <span className="px-3 py-1 rounded-full bg-brand-dark/95 text-amber-300 text-[10px] font-extrabold uppercase tracking-wider shadow-lg backdrop-blur-md">
+                    {currentShowPkg.category}
+                  </span>
+                </div>
 
-                  <div className="absolute top-3 -right-1 sm:right-0 z-20">
-                    <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-amber-800 text-xs font-black shadow-lg ring-1 ring-black/[0.05]">
-                      <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-                      {currentShowPkg.rating || '4.9'}
-                    </span>
-                  </div>
+                <div className="absolute top-3 -right-1 sm:right-0 z-20 animate-badge-bob-delayed">
+                  <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-white/95 backdrop-blur-md text-amber-800 text-xs font-black shadow-lg ring-1 ring-black/[0.05]">
+                    <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
+                    {currentShowPkg.rating || '4.9'}
+                  </span>
+                </div>
 
-                  <div className="absolute -bottom-2 inset-x-0 z-20 flex items-center justify-center gap-2">
-                    <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/95 backdrop-blur-md text-brand-dark px-3.5 py-1 rounded-full shadow-md ring-1 ring-black/[0.05]">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                      Halal MUI &amp; SLHS
-                      <span className="text-stone-300">•</span>
-                      <span className="text-amber-700 tabular-nums">
-                        {activeIndex + 1}/{activePackages.length}
-                      </span>
+                <div className="absolute -bottom-2 inset-x-0 z-20 flex items-center justify-center gap-2 animate-badge-bob">
+                  <span className="inline-flex items-center gap-1.5 text-[11px] font-bold bg-white/95 backdrop-blur-md text-brand-dark px-3.5 py-1 rounded-full shadow-md ring-1 ring-black/[0.05]">
+                    <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    Halal MUI &amp; SLHS
+                    <span className="text-stone-300">•</span>
+                    <span className="text-amber-700 tabular-nums">
+                      {activeIndex + 1}/{activePackages.length}
                     </span>
-                  </div>
-                </PlatedDishFrame>
-              </motion.div>
-            </AnimatePresence>
+                  </span>
+                </div>
+              </PlatedDishFrame>
+            </motion.div>
           </div>
 
-          {/* Center: Ultra-Clean Editorial Typography & Tactile Actions */}
+          {/* Center: Ultra-Clean Editorial Typography & Elastic Bubble Actions */}
           <div className="lg:col-span-4 text-center lg:text-left flex flex-col items-center lg:items-start justify-center">
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.div
-                key={currentShowPkg.id}
-                initial={{ opacity: 0, y: 14 }}
-                animate={{ opacity: 1, y: 0 }}
-                exit={{ opacity: 0, y: -12 }}
-                transition={{ duration: 0.32, ease: EASE_SILK }}
-                className="flex flex-col items-center lg:items-start space-y-3.5 w-full"
-              >
+            <motion.div
+              key={currentShowPkg.id}
+              initial={{ opacity: 0.01, y: 18, scale: 0.96 }}
+              animate={{ opacity: 1, y: 0, scale: 1 }}
+              transition={{
+                y: SPRING_BUBBLE_FLOAT,
+                scale: SPRING_BUBBLE_FLOAT,
+                opacity: { duration: 0.24, ease: EASE_SILK },
+              }}
+              className="flex flex-col items-center lg:items-start space-y-3.5 w-full"
+            >
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2">
                   <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-amber-100/80 text-amber-900 text-[11px] font-bold ring-1 ring-amber-400/30">
                     <Award className="w-3.5 h-3.5 text-amber-600" />
@@ -206,10 +225,11 @@ export function HeroShowcase({
                 <div className="flex flex-wrap items-center justify-center lg:justify-start gap-2 pt-1">
                   <motion.button
                     type="button"
-                    whileHover={{ scale: 1.03, y: -1 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+                    transition={SPRING_BUBBLE}
                     onClick={() => onSelectPackageForBooking(currentShowPkg)}
-                    className="inline-flex items-center gap-2 px-4.5 py-2.5 rounded-full bg-brand-dark text-amber-300 font-extrabold text-xs shadow-lg shadow-emerald-950/20 ring-1 ring-amber-400/30 cursor-pointer whitespace-nowrap px-5"
+                    className="inline-flex items-center gap-2 py-2.5 rounded-full bg-brand-dark text-amber-300 font-extrabold text-xs shadow-lg shadow-emerald-950/20 ring-1 ring-amber-400/30 cursor-pointer whitespace-nowrap px-5"
                   >
                     <ShoppingBag className="w-3.5 h-3.5 text-amber-400" />
                     <span>Pesan Paket Ini</span>
@@ -217,8 +237,9 @@ export function HeroShowcase({
 
                   <motion.button
                     type="button"
-                    whileHover={{ scale: 1.03, y: -1 }}
-                    whileTap={{ scale: 0.97 }}
+                    whileHover={{ scale: 1.05, y: -2 }}
+                    whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+                    transition={SPRING_BUBBLE}
                     onClick={onOpenCatalog}
                     className="inline-flex items-center gap-1.5 px-4 py-2.5 rounded-full bg-white/90 hover:bg-white text-brand-dark ring-1 ring-black/[0.06] shadow-sm font-bold text-xs cursor-pointer whitespace-nowrap"
                   >
@@ -229,8 +250,9 @@ export function HeroShowcase({
                   {config?.featureFlags?.enableVideoPreview !== false && (
                     <motion.button
                       type="button"
-                      whileHover={{ scale: 1.04 }}
-                      whileTap={{ scale: 0.96 }}
+                      whileHover={{ scale: 1.06, y: -2 }}
+                      whileTap={{ scaleX: 1.05, scaleY: 0.93 }}
+                      transition={SPRING_BUBBLE}
                       onClick={() => setVideoModalPkg(currentShowPkg)}
                       className="inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full bg-amber-100/75 hover:bg-amber-100 text-amber-950 font-bold text-xs cursor-pointer whitespace-nowrap"
                     >
@@ -239,8 +261,7 @@ export function HeroShowcase({
                     </motion.button>
                   )}
                 </div>
-              </motion.div>
-            </AnimatePresence>
+            </motion.div>
           </div>
 
           {/* Right: Ultra-Clean Floating Glass Info Card with Chef Avatar */}
@@ -266,7 +287,7 @@ export function HeroShowcase({
                       {isActive && (
                         <motion.span
                           layoutId="hero-card-tab"
-                          transition={SPRING_SNAPPY}
+                          transition={SPRING_BUBBLE}
                           className="absolute -bottom-px left-2 right-2 h-0.5 bg-amber-500 rounded-full"
                         />
                       )}
@@ -275,14 +296,7 @@ export function HeroShowcase({
                 })}
               </div>
 
-              <AnimatePresence mode="wait" initial={false}>
-                <motion.div
-                  key={`${currentShowPkg.id}-${rightCardTab}`}
-                  initial={{ opacity: 0, y: 8 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: -6 }}
-                  transition={{ duration: 0.22, ease: EASE_SILK }}
-                >
+              <BubbleSwapStage swapKey={`${currentShowPkg.id}-${rightCardTab}`}>
                   {rightCardTab === 'overview' && (
                     <div className="space-y-3.5">
                       <div className="flex items-center gap-3">
@@ -387,8 +401,7 @@ export function HeroShowcase({
                       </div>
                     </div>
                   )}
-                </motion.div>
-              </AnimatePresence>
+              </BubbleSwapStage>
             </div>
           </div>
         </div>
@@ -399,8 +412,9 @@ export function HeroShowcase({
         <div className="max-w-5xl mx-auto flex items-center gap-2 sm:gap-3">
           <motion.button
             type="button"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
+            whileHover={{ scale: 1.12, y: -1 }}
+            whileTap={{ scaleX: 1.08, scaleY: 0.9 }}
+            transition={SPRING_BUBBLE}
             aria-label="Paket sebelumnya"
             onClick={() => handleSelect(activeIndex - 1)}
             className="hidden sm:flex shrink-0 w-9 h-9 rounded-full bg-white/85 hover:bg-brand-dark text-stone-600 hover:text-amber-300 ring-1 ring-black/[0.06] shadow-sm items-center justify-center transition-colors cursor-pointer"
@@ -408,20 +422,23 @@ export function HeroShowcase({
             <ChevronLeft className="w-4 h-4" />
           </motion.button>
 
-          <div className="flex-1 min-w-0 flex items-stretch justify-start gap-2 overflow-x-auto py-1.5 px-1.5 no-scrollbar snap-x snap-mandatory bg-white/60 backdrop-blur-xl rounded-full ring-1 ring-black/[0.04] shadow-[0_8px_28px_-10px_rgba(6,78,59,0.1)]">
+          <div className="flex-1 min-w-0 flex items-stretch justify-start gap-2 overflow-x-auto py-1.5 px-1.5 no-scrollbar snap-x snap-mandatory bg-white/65 backdrop-blur-xl rounded-full ring-1 ring-black/[0.04] shadow-[0_8px_28px_-10px_rgba(6,78,59,0.1)]">
             {activePackages.map((pkg, idx) => {
               const isActive = idx === activeIndex;
               return (
-                <button
+                <motion.button
                   key={pkg.id}
                   type="button"
+                  whileHover={{ y: -2 }}
+                  whileTap={{ scale: 0.96 }}
+                  transition={SPRING_BUBBLE}
                   onClick={() => handleSelect(idx)}
                   className="group relative snap-start shrink-0 w-[150px] lg:flex-1 lg:min-w-[136px] flex items-center gap-2 text-left px-2 py-1.5 rounded-full cursor-pointer transition-colors"
                 >
                   {isActive && (
                     <motion.span
                       layoutId="hero-dock-active"
-                      transition={SPRING_SNAPPY}
+                      transition={SPRING_BUBBLE}
                       className="absolute inset-0 rounded-full bg-white shadow-md ring-1 ring-amber-400/60"
                     />
                   )}
@@ -446,15 +463,16 @@ export function HeroShowcase({
                       {formatRupiah(pkg.price)}
                     </span>
                   </div>
-                </button>
+                </motion.button>
               );
             })}
           </div>
 
           <motion.button
             type="button"
-            whileHover={{ scale: 1.08 }}
-            whileTap={{ scale: 0.92 }}
+            whileHover={{ scale: 1.12, y: -1 }}
+            whileTap={{ scaleX: 1.08, scaleY: 0.9 }}
+            transition={SPRING_BUBBLE}
             aria-label="Paket berikutnya"
             onClick={() => handleSelect(activeIndex + 1)}
             className="hidden sm:flex shrink-0 w-9 h-9 rounded-full bg-white/85 hover:bg-brand-dark text-stone-600 hover:text-amber-300 ring-1 ring-black/[0.06] shadow-sm items-center justify-center transition-colors cursor-pointer"

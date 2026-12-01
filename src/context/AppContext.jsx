@@ -163,10 +163,25 @@ export function hydrateSanitizedConfig() {
     ...saved,
     brand,
     business,
+    themeTokens: {
+      ...defaults.themeTokens,
+      ...(saved.themeTokens && typeof saved.themeTokens === 'object' ? saved.themeTokens : {}),
+    },
+    featureFlags: {
+      ...defaults.featureFlags,
+      ...(saved.featureFlags && typeof saved.featureFlags === 'object' ? saved.featureFlags : {}),
+    },
+    companyProfile: {
+      ...defaults.companyProfile,
+      ...(saved.companyProfile && typeof saved.companyProfile === 'object' ? saved.companyProfile : {}),
+    },
     displaySettings: {
       ...defaults.displaySettings,
-      ...(saved.displaySettings || {}),
+      ...(saved.displaySettings && typeof saved.displaySettings === 'object' ? saved.displaySettings : {}),
     },
+    testimonials: Array.isArray(saved.testimonials) ? saved.testimonials : defaults.testimonials,
+    faq: Array.isArray(saved.faq) ? saved.faq : defaults.faq,
+    terms: Array.isArray(saved.terms) ? saved.terms : defaults.terms,
     chefs: Array.isArray(saved.chefs) && saved.chefs.length > 0 ? saved.chefs : defaults.chefs,
   };
 }
