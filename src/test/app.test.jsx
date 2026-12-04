@@ -7,6 +7,7 @@ import { AppErrorBoundary } from '../components/ui/AppErrorBoundary.jsx';
 describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   beforeEach(() => {
     localStorage.clear();
+    window.history.replaceState({}, '', '/');
   });
 
   it('renders 1-screen Beranda showcase with realistic dish photo, WA CTA, and migrates legacy Sarasa storage without stacking other sections', () => {
@@ -87,7 +88,7 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   it('allows client to inspect bookings inside Portal Klien without exposing HPP', async () => {
     render(<App />);
     fireEvent.click(screen.getAllByRole('button', { name: /Portal Klien/i })[0]);
-    expect(screen.getByText('Portal Pemantauan Pesanan Klien')).toBeInTheDocument();
+    expect(await screen.findByText('Portal Pemantauan Pesanan Klien')).toBeInTheDocument();
     fireEvent.change(screen.getByPlaceholderText(/Contoh: SJC-2026-001/i), { target: { value: 'SJC-2026-001' } });
     fireEvent.change(screen.getByPlaceholderText(/0812-8890-1122/i), { target: { value: '0812-8890-1122' } });
     fireEvent.click(screen.getByRole('button', { name: /Buka Pesanan/i }));
@@ -98,7 +99,7 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   it('allows Admin to login, add an Additional Menu with photo URL, and see it live in public Additional Menu tab', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Portal Internal Tim/i }));
-    expect(screen.getByText(/Login Administrator Bisnis/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Login Administrator Bisnis/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'admin@sajiancatering.id' } });
     fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'Admin#2026' } });
@@ -136,7 +137,7 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   it('gates Kitchen dashboard behind email/password authentication and enforces role scope', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Portal Internal Tim/i }));
-    fireEvent.click(screen.getByRole('tab', { name: /Dapur/i }));
+    fireEvent.click(await screen.findByRole('tab', { name: /Dapur/i }));
 
     fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'dapur' } });
     fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'SalahPassword1' } });
@@ -152,7 +153,7 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   it('unlocks Developer-Only sidebar console via Ctrl+Shift+D and Developer credentials', async () => {
     render(<App />);
     fireEvent.keyDown(window, { key: 'D', ctrlKey: true, shiftKey: true });
-    expect(screen.getByText(/Login Pengembang Sistem/i)).toBeInTheDocument();
+    expect(await screen.findByText(/Login Pengembang Sistem/i)).toBeInTheDocument();
 
     fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'dev@sajiancatering.id' } });
     fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'Dev#Sajian99' } });
@@ -165,7 +166,7 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
   it('allows Admin to edit Chefs & Frame Menu settings and see updated Chef live on Beranda showcase', async () => {
     render(<App />);
     fireEvent.click(screen.getByRole('button', { name: /Portal Internal Tim/i }));
-    fireEvent.change(screen.getByLabelText(/Email atau Username/i), { target: { value: 'admin@sajiancatering.id' } });
+    fireEvent.change(await screen.findByLabelText(/Email atau Username/i), { target: { value: 'admin@sajiancatering.id' } });
     fireEvent.change(screen.getByLabelText(/^Password$/i), { target: { value: 'Admin#2026' } });
     fireEvent.click(screen.getByRole('button', { name: /Masuk Dashboard Admin/i }));
     expect(await screen.findByRole('heading', { name: /Pusat Kendali/i })).toBeInTheDocument();
@@ -239,5 +240,21 @@ describe('Sajian Catering 1-Screen Multi-POV Frontend', () => {
     expect(screen.getByText('Tampilan Perlu Dimuat Ulang')).toBeInTheDocument();
     expect(screen.getByRole('button', { name: /Muat Ulang/i })).toBeInTheDocument();
     spy.mockRestore();
+  });
+
+  it('opens directly on target tab from URL hash deep-link and syncs hash + Back navigation', async () => {
+    window.history.replaceState({}, '', '/#booking');
+    render(<App />);
+    expect(screen.getByText('Kalkulator Estimasi Biaya & Formulir Booking')).toBeInTheDocument();
+
+    // Switching tabs updates URL hash
+    fireEvent.click(screen.getAllByRole('button', { name: /Menu Paket/i })[0]);
+    expect(window.location.hash).toBe('#paket');
+    expect(screen.getByText('Katalog Paket Catering Pilihan')).toBeInTheDocument();
+
+    // Simulated browser Back via popstate/hashchange restores previous tab
+    window.history.replaceState({}, '', '/#additional');
+    fireEvent(window, new PopStateEvent('popstate'));
+    expect(await screen.findByText('Lengkapi Jamuan dengan Pondokan Favorit')).toBeInTheDocument();
   });
 });

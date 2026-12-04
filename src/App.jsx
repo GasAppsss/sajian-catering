@@ -1,4 +1,4 @@
-import React, { useEffect, useRef, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, MotionConfig, motion } from 'framer-motion';
 import { CheckCircle2, Lock, MapPin, Phone } from 'lucide-react';
 import { Navbar, PUBLIC_TABS } from './components/layout/Navbar.jsx';
@@ -13,19 +13,46 @@ import {
 } from './components/ui/MotionPrimitives.jsx';
 import { ROLES, SCOPES } from './config/rbac.js';
 import { AppProvider, useApp } from './context/AppContext.jsx';
-import { AdminDashboardView } from './features/admin/AdminDashboardView.jsx';
-import { StaffAuthPage } from './features/auth/StaffAuthPage.jsx';
 import { AdditionalMenuSection } from './features/client/AdditionalMenuSection.jsx';
 import { BookingCalculator } from './features/client/BookingCalculator.jsx';
-import { ClientPortalView } from './features/client/ClientPortalView.jsx';
 import { HeroShowcase } from './features/client/HeroShowcase.jsx';
 import { InfoAndFaqSection } from './features/client/InfoAndFaqSection.jsx';
 import { PackageCatalogSection } from './features/client/PackageCatalogSection.jsx';
-import { DeveloperConsoleView } from './features/developer/DeveloperConsoleView.jsx';
-import { KitchenDashboardView } from './features/kitchen/KitchenDashboardView.jsx';
 import { getDateOffset } from './utils/format.js';
 
+const AdminDashboardView = lazy(() =>
+  import('./features/admin/AdminDashboardView.jsx').then((m) => ({ default: m.AdminDashboardView }))
+);
+const StaffAuthPage = lazy(() =>
+  import('./features/auth/StaffAuthPage.jsx').then((m) => ({ default: m.StaffAuthPage }))
+);
+const ClientPortalView = lazy(() =>
+  import('./features/client/ClientPortalView.jsx').then((m) => ({ default: m.ClientPortalView }))
+);
+const DeveloperConsoleView = lazy(() =>
+  import('./features/developer/DeveloperConsoleView.jsx').then((m) => ({ default: m.DeveloperConsoleView }))
+);
+const KitchenDashboardView = lazy(() =>
+  import('./features/kitchen/KitchenDashboardView.jsx').then((m) => ({ default: m.KitchenDashboardView }))
+);
+
 const TAB_ORDER = PUBLIC_TABS.map((t) => t.id);
+
+function parseTabFromHash(rawHash = '') {
+  const clean = String(rawHash || '').replace(/^#\/?/, '').trim().toLowerCase();
+  return TAB_ORDER.includes(clean) ? clean : 'beranda';
+}
+
+function PortalLoadingFallback() {
+  return (
+    <div className="flex-1 min-h-[60vh] flex items-center justify-center bg-[#FBF9F5] p-6">
+      <div className="surface-glass rounded-3xl px-6 py-4 flex items-center gap-3 text-xs font-bold text-brand-dark">
+        <span className="w-4 h-4 rounded-full border-2 border-emerald-900/20 border-t-emerald-900 animate-spin" />
+        <span>Memuat modul portal...</span>
+      </div>
+    </div>
+  );
+}
 
 function AppShell() {
   const {
@@ -43,7 +70,12 @@ function AppShell() {
   const firstAvailableDate =
     calendarDates.find((d) => d.status !== 'Penuh')?.dateStr || getDateOffset(3);
 
-  const [activePublicTab, setActivePublicTab] = useState('beranda');
+  const [activePublicTab, setActivePublicTab] = useState(() =>
+    typeof window !== 'undefined' ? parseTabFromHash(window.location.hash) : 'beranda'
+  );
+  const activeTabRef = useRef(activePublicTab);
+  activeTabRef.current = activePublicTab;
+
   const [tabDirection, setTabDirection] = useState(1);
   const [showcaseIdx, setShowcaseIdx] = useState(0);
   const [selectedPkgId, setSelectedPkgId] = useState(activePackages[0]?.id || 'pkg-1');
@@ -62,14 +94,48 @@ function AppShell() {
 
   const selectedStallCount = Object.values(selectedStalls).filter((s) => s?.selected).length;
 
-  const switchPublicTab = (nextTab) => {
-    const prevIdx = TAB_ORDER.indexOf(activePublicTab);
-    const nextIdx = TAB_ORDER.indexOf(nextTab);
+  const switchPublicTab = useCallback((nextTab, { syncHash = true } = {}) => {
+    const validTab = TAB_ORDER.includes(nextTab) ? nextTab : 'beranda';
+    const prevIdx = TAB_ORDER.indexOf(activeTabRef.current);
+    const nextIdx = TAB_ORDER.indexOf(validTab);
     if (prevIdx !== -1 && nextIdx !== -1 && nextIdx !== prevIdx) {
       setTabDirection(nextIdx > prevIdx ? 1 : -1);
     }
-    setActivePublicTab(nextTab);
-  };
+    setActivePublicTab(validTab);
+
+    if (syncHash && typeof window !== 'undefined') {
+      const targetHash = `#${validTab}`;
+      if (window.location.hash.toLowerCase() !== targetHash) {
+        try {
+          window.history.pushState(
+            { tab: validTab },
+            '',
+            `${window.location.pathname}${window.location.search}${targetHash}`
+          );
+        } catch {
+          window.location.hash = targetHash;
+        }
+      }
+    }
+  }, []);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') return undefined;
+    const syncFromLocation = () => {
+      const clean = String(window.location.hash || '').replace(/^#\/?/, '').trim().toLowerCase();
+      const targetTab = TAB_ORDER.includes(clean) ? clean : 'beranda';
+      switchPublicTab(targetTab, { syncHash: false });
+      if (TAB_ORDER.includes(clean) && (activeView === 'client-portal' || activeView === 'staff-login')) {
+        navigateView('showcase');
+      }
+    };
+    window.addEventListener('hashchange', syncFromLocation);
+    window.addEventListener('popstate', syncFromLocation);
+    return () => {
+      window.removeEventListener('hashchange', syncFromLocation);
+      window.removeEventListener('popstate', syncFromLocation);
+    };
+  }, [activeView, navigateView, switchPublicTab]);
 
   const openStaffAuthPage = (initialRole = ROLES.ADMIN, initialMode = 'login') => {
     setAuthPortalPreset({ initialRole, initialMode });
@@ -212,21 +278,35 @@ function AppShell() {
 
   const renderMainView = () => {
     if (activeView === 'developer' && hasScope(SCOPES.DEV_THEME_TOKENS_EDIT)) {
-      return <DeveloperConsoleView onBackToSite={() => navigateView('showcase')} />;
+      return (
+        <Suspense fallback={<PortalLoadingFallback />}>
+          <DeveloperConsoleView onBackToSite={() => navigateView('showcase')} />
+        </Suspense>
+      );
     }
     if (activeView === 'admin' && hasScope(SCOPES.ADMIN_ANALYTICS_VIEW)) {
-      return <AdminDashboardView onSwitchToShowcase={() => navigateView('showcase')} />;
+      return (
+        <Suspense fallback={<PortalLoadingFallback />}>
+          <AdminDashboardView onSwitchToShowcase={() => navigateView('showcase')} />
+        </Suspense>
+      );
     }
     if (activeView === 'kitchen' && hasScope(SCOPES.KITCHEN_SHEET_VIEW)) {
-      return <KitchenDashboardView onBackToSite={() => navigateView('showcase')} />;
+      return (
+        <Suspense fallback={<PortalLoadingFallback />}>
+          <KitchenDashboardView onBackToSite={() => navigateView('showcase')} />
+        </Suspense>
+      );
     }
     if (activeView === 'client-portal') {
       return (
-        <ClientPortalView
-          preloadedOrder={portalOrder}
-          onBackToShowcase={() => navigateView('showcase')}
-          onReorderPackage={handleSelectPackageForBooking}
-        />
+        <Suspense fallback={<PortalLoadingFallback />}>
+          <ClientPortalView
+            preloadedOrder={portalOrder}
+            onBackToShowcase={() => navigateView('showcase')}
+            onReorderPackage={handleSelectPackageForBooking}
+          />
+        </Suspense>
       );
     }
 
@@ -244,11 +324,13 @@ function AppShell() {
     return (
       <MotionConfig reducedMotion={reduceMotionMode}>
         <div className="min-h-screen overflow-x-clip bg-[#FBF9F5] text-stone-800 font-sans selection:bg-amber-200 selection:text-emerald-950">
-          <StaffAuthPage
-            initialRole={authPortalPreset.initialRole}
-            initialMode={authPortalPreset.initialMode}
-            onBackToSite={() => navigateView('showcase')}
-          />
+          <Suspense fallback={<PortalLoadingFallback />}>
+            <StaffAuthPage
+              initialRole={authPortalPreset.initialRole}
+              initialMode={authPortalPreset.initialMode}
+              onBackToSite={() => navigateView('showcase')}
+            />
+          </Suspense>
           <AnimatePresence>
             {toastMessage && (
               <motion.div
