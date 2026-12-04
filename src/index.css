@@ -109,6 +109,109 @@ body {
   50% { transform: translate(-45px, 45px) scale(0.92); }
 }
 
+/* ===== Air Bubble Elastic Organic Keyframes (GPU transform-only, 60 FPS) ===== */
+@keyframes bubbleDriftA {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  28% {
+    transform: translate3d(18px, -22px, 0) scale(1.045, 0.96);
+  }
+  58% {
+    transform: translate3d(-12px, -34px, 0) scale(0.965, 1.04);
+  }
+  82% {
+    transform: translate3d(-16px, -10px, 0) scale(1.03, 0.975);
+  }
+}
+
+@keyframes bubbleDriftB {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  33% {
+    transform: translate3d(-22px, 18px, 0) scale(0.96, 1.045);
+  }
+  66% {
+    transform: translate3d(16px, -20px, 0) scale(1.04, 0.965);
+  }
+}
+
+@keyframes bubbleDriftC {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  40% {
+    transform: translate3d(14px, -26px, 0) scale(1.05, 0.955);
+  }
+  72% {
+    transform: translate3d(-18px, 12px, 0) scale(0.96, 1.045);
+  }
+}
+
+@keyframes dishLevitate {
+  0%, 100% {
+    transform: translate3d(0, 0, 0) scale(1, 1);
+  }
+  50% {
+    transform: translate3d(0, -9px, 0) scale(1.012, 0.992);
+  }
+}
+
+@keyframes dishShadowBreath {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 0.22;
+  }
+  50% {
+    transform: scale(0.88);
+    opacity: 0.13;
+  }
+}
+
+@keyframes badgeBob {
+  0%, 100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -5px, 0);
+  }
+}
+
+.air-bubble-orb {
+  position: absolute;
+  border-radius: 9999px;
+  border: 1px solid rgba(255, 255, 255, 0.68);
+  box-shadow:
+    inset 10px 12px 24px rgba(255, 255, 255, 0.72),
+    inset -8px -10px 20px rgba(6, 78, 59, 0.05),
+    0 12px 32px -12px rgba(6, 78, 59, 0.08);
+  backdrop-filter: blur(2px);
+  will-change: transform;
+  opacity: 0.62;
+}
+
+.air-bubble-orb::after {
+  content: '';
+  position: absolute;
+  top: 16%;
+  left: 20%;
+  width: 26%;
+  height: 16%;
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.85);
+  filter: blur(2px);
+  transform: rotate(-28deg);
+}
+
+.bubble-drift-a { animation: bubbleDriftA 16s ease-in-out infinite; }
+.bubble-drift-b { animation: bubbleDriftB 20s ease-in-out infinite; }
+.bubble-drift-c { animation: bubbleDriftC 14s ease-in-out infinite; }
+.animate-dish-levitate { animation: dishLevitate 5.8s ease-in-out infinite; will-change: transform; }
+.animate-dish-shadow { animation: dishShadowBreath 5.8s ease-in-out infinite; will-change: transform, opacity; }
+.animate-badge-bob { animation: badgeBob 4.6s ease-in-out infinite; will-change: transform; }
+.animate-badge-bob-delayed { animation: badgeBob 5.2s ease-in-out 0.9s infinite; will-change: transform; }
+
 .animate-plate-arc { animation: plateArcEntry 0.72s var(--ease-out-cubic) forwards; }
 .animate-ribbon-arc { animation: ribbonArcEntry 0.7s var(--ease-out-cubic) forwards; }
 .animate-title-top { animation: titleLineTopSlide 0.58s var(--ease-out-cubic) forwards; }
@@ -185,7 +288,18 @@ body {
   .sc-eyebrow { @apply inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider px-3 py-1 rounded-full bg-emerald-100 text-emerald-900; }
   .sc-h2 { @apply mt-3 text-2xl sm:text-3xl font-extrabold tracking-tight text-brand-dark; }
   .sc-lead { @apply mt-1.5 text-sm text-stone-600 max-w-2xl; }
+  .surface-glass {
+    @apply bg-white/80 backdrop-blur-xl ring-1 ring-black/[0.04] shadow-[0_12px_36px_-12px_rgba(6,78,59,0.08)];
+  }
+  .surface-card-soft {
+    @apply bg-white/95 ring-1 ring-black/[0.045] shadow-[0_10px_30px_-12px_rgba(6,78,59,0.08)] hover:shadow-[0_20px_44px_-14px_rgba(6,78,59,0.14)] transition-shadow duration-300;
+  }
 }
+
+.clean-scroll::-webkit-scrollbar { width: 5px; height: 5px; }
+.clean-scroll::-webkit-scrollbar-track { background: transparent; }
+.clean-scroll::-webkit-scrollbar-thumb { background: rgba(6, 78, 59, 0.16); border-radius: 9999px; }
+.clean-scroll::-webkit-scrollbar-thumb:hover { background: rgba(6, 78, 59, 0.32); }
 
 :root[data-reduce-motion='true'] *,
 :root[data-reduce-motion='true'] *::before,

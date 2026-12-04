@@ -163,6 +163,26 @@ export function hydrateSanitizedConfig() {
     ...saved,
     brand,
     business,
+    themeTokens: {
+      ...defaults.themeTokens,
+      ...(saved.themeTokens && typeof saved.themeTokens === 'object' ? saved.themeTokens : {}),
+    },
+    featureFlags: {
+      ...defaults.featureFlags,
+      ...(saved.featureFlags && typeof saved.featureFlags === 'object' ? saved.featureFlags : {}),
+    },
+    companyProfile: {
+      ...defaults.companyProfile,
+      ...(saved.companyProfile && typeof saved.companyProfile === 'object' ? saved.companyProfile : {}),
+    },
+    displaySettings: {
+      ...defaults.displaySettings,
+      ...(saved.displaySettings && typeof saved.displaySettings === 'object' ? saved.displaySettings : {}),
+    },
+    testimonials: Array.isArray(saved.testimonials) ? saved.testimonials : defaults.testimonials,
+    faq: Array.isArray(saved.faq) ? saved.faq : defaults.faq,
+    terms: Array.isArray(saved.terms) ? saved.terms : defaults.terms,
+    chefs: Array.isArray(saved.chefs) && saved.chefs.length > 0 ? saved.chefs : defaults.chefs,
   };
 }
 
@@ -187,8 +207,26 @@ export function AppProvider({ children }) {
   });
 
   const [config, setConfig] = useState(() => hydrateSanitizedConfig());
-  const [packages, setPackages] = useState(() => readStorageJson(STORAGE_KEYS.PACKAGES, INITIAL_PACKAGES));
-  const [stalls, setStalls] = useState(() => readStorageJson(STORAGE_KEYS.STALLS, INITIAL_STALLS));
+  const [packages, setPackages] = useState(() => {
+    const saved = readStorageJson(STORAGE_KEYS.PACKAGES, INITIAL_PACKAGES);
+    if (!Array.isArray(saved)) return INITIAL_PACKAGES;
+    const defaultImgById = new Map(INITIAL_PACKAGES.map((p) => [p.id, p.imageUrl || '']));
+    return saved.map((pkg) =>
+      pkg.imageUrl === undefined && defaultImgById.has(pkg.id)
+        ? { ...pkg, imageUrl: defaultImgById.get(pkg.id) }
+        : pkg
+    );
+  });
+  const [stalls, setStalls] = useState(() => {
+    const saved = readStorageJson(STORAGE_KEYS.STALLS, INITIAL_STALLS);
+    if (!Array.isArray(saved)) return INITIAL_STALLS;
+    const defaultImgById = new Map(INITIAL_STALLS.map((s) => [s.id, s.imageUrl || '']));
+    return saved.map((stall) =>
+      stall.imageUrl === undefined && defaultImgById.has(stall.id)
+        ? { ...stall, imageUrl: defaultImgById.get(stall.id) }
+        : stall
+    );
+  });
   const [orders, setOrders] = useState(() => readStorageJson(STORAGE_KEYS.ORDERS, buildInitialOrders()));
   const [serverCalendarSlots, setServerCalendarSlots] = useState(null);
   const [rolePins, setRolePins] = useState(() => readStorageJson(STORAGE_KEYS.PINS, DEFAULT_ROLE_PINS));
@@ -1011,6 +1049,52 @@ export function AppProvider({ children }) {
     [activeRole, api, apiUrl, authToken, backendStatus, recordLocalAudit, triggerToast]
   );
 
+  const saveStall = useCallback(
+    async (stallInput) => {
+      if (!hasScope(activeRole, SCOPES.CATALOG_MANAGE)) {
+        throw new Error('Role aktif tidak diizinkan mengelola additional menu.');
+      }
+      const isEdit = Boolean(stallInput.id && stalls.some((s) => s.id === stallInput.id));
+      const stall = {
+        ...stallInput,
+        id: stallInput.id || `stall-${Date.now()}`,
+        price: Number(stallInput.price),
+        hpp: Number(stallInput.hpp || 0),
+        description: String(stallInput.description || '').trim(),
+        imageUrl: stallInput.imageUrl || '',
+        isActive: stallInput.isActive !== false,
+      };
+      if (apiUrl && backendStatus === 'connected' && authToken) {
+        const res = isEdit ? await api.updateStall(stall.id, stall) : await api.createStall(stall);
+        setStalls((prev) =>
+          isEdit ? prev.map((s) => (s.id === res.stall.id ? res.stall : s)) : [...prev, res.stall]
+        );
+        triggerToast(`Additional menu "${res.stall.name}" disimpan ke server.`);
+        return res.stall;
+      }
+      setStalls((prev) => (isEdit ? prev.map((s) => (s.id === stall.id ? stall : s)) : [...prev, stall]));
+      recordLocalAudit(activeRole, 'STALL_SAVED', stall.id, `Additional menu "${stall.name}" disimpan`);
+      triggerToast(`Additional menu "${stall.name}" berhasil disimpan!`);
+      return stall;
+    },
+    [activeRole, api, apiUrl, authToken, backendStatus, recordLocalAudit, stalls, triggerToast]
+  );
+
+  const deleteStall = useCallback(
+    async (stallId) => {
+      if (!hasScope(activeRole, SCOPES.CATALOG_MANAGE)) {
+        throw new Error('Role aktif tidak diizinkan menghapus additional menu.');
+      }
+      if (apiUrl && backendStatus === 'connected' && authToken) {
+        await api.deleteStall(stallId);
+      }
+      setStalls((prev) => prev.filter((s) => s.id !== stallId));
+      recordLocalAudit(activeRole, 'STALL_DELETED', stallId, `Additional menu ${stallId} dihapus`);
+      triggerToast('Additional menu berhasil dihapus.');
+    },
+    [activeRole, api, apiUrl, authToken, backendStatus, recordLocalAudit, triggerToast]
+  );
+
   const saveBusinessSettings = useCallback(
     async (payload) => {
       if (!hasScope(activeRole, SCOPES.BUSINESS_SETTINGS_EDIT)) {
@@ -1025,9 +1109,15 @@ export function AppProvider({ children }) {
       }
       setConfig((prev) => ({
         ...prev,
+        brand: payload.brand ? { ...prev.brand, ...payload.brand } : prev.brand,
         business: payload.business ?? prev.business,
+        displaySettings: payload.displaySettings
+          ? { ...prev.displaySettings, ...payload.displaySettings }
+          : prev.displaySettings,
+        chefs: payload.chefs ?? prev.chefs,
         faq: payload.faq ?? prev.faq,
         terms: payload.terms ?? prev.terms,
+        testimonials: payload.testimonials ?? prev.testimonials,
         companyProfile: payload.companyProfile ?? prev.companyProfile,
       }));
       recordLocalAudit(activeRole, 'BUSINESS_SETTINGS_UPDATED', 'business', 'Pengaturan bisnis diperbarui');
@@ -1207,6 +1297,8 @@ export function AppProvider({ children }) {
       updateAdminOrder,
       savePackage,
       deletePackage,
+      saveStall,
+      deleteStall,
       saveBusinessSettings,
       saveDeveloperConfig,
       updateBackendConnection,
@@ -1228,6 +1320,7 @@ export function AppProvider({ children }) {
       config,
       createOrder,
       deletePackage,
+      deleteStall,
       developerResetStaffPassword,
       importDeveloperSnapshot,
       kpiStats,
@@ -1244,6 +1337,7 @@ export function AppProvider({ children }) {
       saveBusinessSettings,
       saveDeveloperConfig,
       savePackage,
+      saveStall,
       staffAccountsList,
       stalls,
       toastMessage,

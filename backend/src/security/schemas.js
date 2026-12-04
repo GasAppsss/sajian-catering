@@ -148,6 +148,19 @@ export const OrderAdminPatchSchema = z.object({
   notes: z.string().trim().max(500).optional(),
 });
 
+const ImageUrlSchema = z
+  .string()
+  .trim()
+  .max(450000, 'Ukuran foto terlalu besar. Kompres foto di bawah 300 KB.')
+  .refine(
+    (val) =>
+      val === '' ||
+      /^https?:\/\/.+/i.test(val) ||
+      /^\/?images\/[a-zA-Z0-9/_\-.]+$/.test(val) ||
+      /^data:image\/(jpeg|jpg|png|webp);base64,[A-Za-z0-9+/=]+$/i.test(val),
+    'Format foto harus URL http(s), path gambar lokal, atau unggahan JPEG/PNG/WebP.'
+  );
+
 export const PackageUpsertSchema = z.object({
   id: z.string().trim().min(1).optional(),
   name: z.string().trim().min(2).max(120),
@@ -156,7 +169,7 @@ export const PackageUpsertSchema = z.object({
   rankLabel: z.string().trim().max(60).optional().default('#Baru Rilis'),
   category: z.enum(['Prasmanan', 'Nasi Box', 'Tumpeng', 'Snack Box', 'Live Stall']),
   plateStyle: z.enum(['buffet', 'bento', 'tumpeng', 'roast', 'snack']).default('buffet'),
-  imageUrl: z.string().trim().url().or(z.literal('')).optional(),
+  imageUrl: ImageUrlSchema.optional().default(''),
   accentTint: z.string().regex(/^#[0-9A-Fa-f]{6}$/).default('#064E3B'),
   price: z.coerce.number().int().min(1000).max(5000000),
   hpp: z.coerce.number().int().min(500).max(5000000),
@@ -174,7 +187,47 @@ export const PackageUpsertSchema = z.object({
   isActive: z.boolean().optional().default(true),
 }).refine((d) => d.hpp < d.price, { message: 'HPP harus lebih kecil dari harga jual.', path: ['hpp'] });
 
+export const StallUpsertSchema = z.object({
+  id: z.string().trim().min(1).optional(),
+  name: z.string().trim().min(2, 'Nama additional menu minimal 2 karakter').max(120),
+  price: z.coerce.number().int().min(1000).max(5000000),
+  hpp: z.coerce.number().int().min(500).max(5000000),
+  description: z.string().trim().min(3, 'Deskripsi minimal 3 karakter').max(300),
+  imageUrl: ImageUrlSchema.optional().default(''),
+  isActive: z.boolean().optional().default(true),
+}).refine((d) => d.hpp < d.price, { message: 'HPP harus lebih kecil dari harga jual.', path: ['hpp'] });
+
 export const BusinessSettingsSchema = z.object({
+  brand: z
+    .object({
+      name: z.string().trim().min(2).max(60),
+      shortName: z.string().trim().min(2).max(30),
+      subName: z.string().trim().min(1).max(30),
+      badgeText: z.string().trim().max(40).optional().default('Heritage Culinary'),
+      tagline: z.string().trim().max(160).optional().default(''),
+      orderPrefix: z.string().trim().min(2).max(8).regex(/^[A-Z0-9]+$/).optional(),
+    })
+    .optional(),
+  displaySettings: z
+    .object({
+      frameStyle: z.enum(['plate-round', 'organic-arch', 'editorial-card']),
+      plateRim: z.enum(['porcelain-gold', 'porcelain-pure', 'emerald-gold']),
+      showOrbitRing: z.boolean().optional().default(true),
+    })
+    .optional(),
+  chefs: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        name: z.string().trim().min(2, 'Nama chef minimal 2 karakter').max(100),
+        title: z.string().trim().min(2, 'Jabatan chef wajib diisi').max(120),
+        specialty: z.string().trim().max(160).optional().default(''),
+        quote: z.string().trim().max(500).optional().default(''),
+        photoUrl: ImageUrlSchema.optional().default(''),
+      })
+    )
+    .max(20)
+    .optional(),
   business: z.object({
     whatsappNumber: z.string().trim().min(8).max(25),
     phoneDisplay: z.string().trim().min(6).max(30),
@@ -203,6 +256,19 @@ export const BusinessSettingsSchema = z.object({
     .max(30)
     .optional(),
   terms: z.array(z.string().trim().min(3).max(400)).max(30).optional(),
+  testimonials: z
+    .array(
+      z.object({
+        id: z.string().trim().min(1),
+        clientName: z.string().trim().min(2).max(100),
+        organization: z.string().trim().max(140).optional().default(''),
+        eventType: z.string().trim().max(140).optional().default(''),
+        quote: z.string().trim().min(5).max(600),
+        rating: z.string().trim().max(10).optional().default('5.0'),
+      })
+    )
+    .max(20)
+    .optional(),
   companyProfile: z
     .object({
       headline: z.string().trim().min(3).max(200),

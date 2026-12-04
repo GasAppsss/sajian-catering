@@ -1,4 +1,5 @@
 import React, { useEffect } from 'react';
+import { motion } from 'framer-motion';
 import {
   AlertTriangle,
   ArrowRight,
@@ -11,10 +12,21 @@ import {
 } from 'lucide-react';
 import { useApp } from '../../context/AppContext.jsx';
 import { formatRupiah } from '../../utils/format.js';
-import { TopDownPlateSVG } from '../ui/PlateIllustration.jsx';
+import { resolveMediaUrl } from '../../utils/media.js';
+import { EASE_SILK, SPRING_BUBBLE_FLOAT } from '../ui/MotionPrimitives.jsx';
+import { PlatedDishFrame } from '../ui/PlatedDishFrame.jsx';
 
 export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
-  const { likedIds, toggleLikePackage } = useApp();
+  const { likedIds, toggleLikePackage, config } = useApp();
+  const displaySettings = config?.displaySettings || {
+    frameStyle: 'plate-round',
+    plateRim: 'porcelain-gold',
+    showOrbitRing: true,
+  };
+  const matchedChef = (config?.chefs || []).find(
+    (c) => c.name.trim().toLowerCase() === String(pkg?.chefName || '').trim().toLowerCase()
+  );
+  const chefPhotoSrc = resolveMediaUrl(matchedChef?.photoUrl || '');
 
   useEffect(() => {
     if (!pkg) return undefined;
@@ -29,15 +41,21 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
   const isLiked = Boolean(likedIds[pkg.id]);
 
   return (
-    <div
+    <motion.div
       role="dialog"
       aria-modal="true"
       aria-label={`Detail paket ${pkg.name}`}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex justify-end animate-backdrop-zoom"
+      initial={{ opacity: 0.01 }}
+      animate={{ opacity: 1 }}
+      transition={{ duration: 0.22, ease: EASE_SILK }}
+      className="fixed inset-0 z-50 bg-black/55 backdrop-blur-md flex justify-end"
       onClick={onClose}
     >
-      <div
-        className="w-full max-w-lg bg-[#FAF8F5] h-full overflow-y-auto shadow-2xl border-l border-amber-400/30 flex flex-col justify-between animate-slide-in-right"
+      <motion.div
+        initial={{ x: 64, opacity: 0.01, scale: 0.98 }}
+        animate={{ x: 0, opacity: 1, scale: 1 }}
+        transition={SPRING_BUBBLE_FLOAT}
+        className="w-full max-w-lg bg-[#FAF8F5] h-full overflow-y-auto clean-scroll shadow-2xl border-l border-amber-400/30 flex flex-col justify-between"
         onClick={(e) => e.stopPropagation()}
       >
         <div>
@@ -62,17 +80,31 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
             </div>
           </div>
 
-          <div className="p-6 space-y-6">
-            <div className="flex items-center gap-4 rounded-2xl bg-white border border-stone-200 p-4 shadow-sm">
-              {pkg.imageUrl ? (
+          <div className="p-6 space-y-5">
+            <PlatedDishFrame
+              src={pkg.imageUrl}
+              alt={pkg.name}
+              plateStyle={pkg.plateStyle}
+              frameStyle={displaySettings.frameStyle}
+              plateRim={displaySettings.plateRim}
+              showOrbitRing={displaySettings.showOrbitRing !== false}
+              size="drawer"
+            >
+              <span className="absolute bottom-3 left-3 inline-flex items-center gap-1 text-[11px] font-extrabold text-brand-dark bg-white/95 backdrop-blur-md px-3 py-1 rounded-full shadow-sm ring-1 ring-black/[0.05]">
+                <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" /> Foto Sajian Asli • Halal &amp; SLHS
+              </span>
+            </PlatedDishFrame>
+
+            <div className="flex items-center gap-4 rounded-2xl bg-white ring-1 ring-black/[0.05] p-4 shadow-sm">
+              {chefPhotoSrc ? (
                 <img
-                  src={pkg.imageUrl}
-                  alt={pkg.name}
-                  className="w-24 h-24 rounded-2xl object-cover border border-amber-200 shadow-sm shrink-0"
+                  src={chefPhotoSrc}
+                  alt={pkg.chefName}
+                  className="w-12 h-12 rounded-full object-cover ring-2 ring-amber-400/50 shrink-0"
                 />
               ) : (
-                <div className="animate-rotate-slow">
-                  <TopDownPlateSVG styleType={pkg.plateStyle} size="medium" />
+                <div className="w-12 h-12 rounded-full bg-brand-dark text-amber-300 font-black text-xs flex items-center justify-center ring-2 ring-amber-400/40 shrink-0">
+                  {(pkg.chefName || 'SC').replace(/^Chef\s+/i, '').slice(0, 2).toUpperCase()}
                 </div>
               )}
               <div className="space-y-1 flex-1">
@@ -180,7 +212,7 @@ export function PackageDetailDrawer({ pkg, onClose, onSelectPackage }) {
             <ArrowRight className="w-4 h-4" />
           </button>
         </div>
-      </div>
-    </div>
+      </motion.div>
+    </motion.div>
   );
 }

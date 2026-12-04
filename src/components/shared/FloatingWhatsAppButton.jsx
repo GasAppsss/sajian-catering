@@ -20,7 +20,7 @@ export function FloatingWhatsAppButton() {
       target="_blank"
       rel="noopener noreferrer"
       aria-label={`Konsultasi via WhatsApp ${brandName}`}
-      className="no-print fixed bottom-5 right-5 z-40 group inline-flex items-center gap-2.5 pl-3.5 pr-4 py-3 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-950/30 border border-emerald-400/40 transition-all hover:scale-105 active:scale-95"
+      className="no-print fixed bottom-20 md:bottom-12 right-4 z-40 group inline-flex items-center gap-2 pl-3 pr-3.5 py-2.5 rounded-full bg-emerald-600 hover:bg-emerald-700 text-white shadow-xl shadow-emerald-950/30 border border-emerald-400/40 transition-all hover:scale-105 active:scale-95"
     >
       <span className="relative flex h-6 w-6 items-center justify-center">
         <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-300 opacity-50" />

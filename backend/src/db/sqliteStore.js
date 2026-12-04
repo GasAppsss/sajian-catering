@@ -65,6 +65,7 @@ CREATE TABLE IF NOT EXISTS stalls (
   price INTEGER NOT NULL,
   hpp INTEGER NOT NULL,
   description TEXT NOT NULL,
+  image_url TEXT NOT NULL DEFAULT '',
   is_active INTEGER NOT NULL DEFAULT 1
 );
 
@@ -146,6 +147,10 @@ export function createSqliteStore(sqlitePath, { seedDemoOrders = true } = {}) {
     if (!pkgCols.has('image_url')) {
       db.exec("ALTER TABLE packages ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
     }
+    const stallCols = new Set(db.prepare('PRAGMA table_info(stalls)').all().map((c) => c.name));
+    if (!stallCols.has('image_url')) {
+      db.exec("ALTER TABLE stalls ADD COLUMN image_url TEXT NOT NULL DEFAULT '';");
+    }
     return db;
   }
 
@@ -195,11 +200,8 @@ export function createSqliteStore(sqlitePath, { seedDemoOrders = true } = {}) {
 
     const stallCount = conn.prepare('SELECT COUNT(*) AS c FROM stalls').get().c;
     if (stallCount === 0) {
-      const insertStall = conn.prepare(
-        'INSERT OR REPLACE INTO stalls (id, name, price, hpp, description, is_active) VALUES (?, ?, ?, ?, ?, ?)'
-      );
       for (const stall of INITIAL_STALLS) {
-        insertStall.run(stall.id, stall.name, stall.price, stall.hpp, stall.description, stall.isActive ? 1 : 0);
+        upsertStallSync(stall);
       }
     }
 
@@ -222,6 +224,32 @@ export function createSqliteStore(sqlitePath, { seedDemoOrders = true } = {}) {
         insertCfg.run(k, JSON.stringify(v), nowIso);
       }
     }
+  }
+
+  function upsertStallSync(stall) {
+    const conn = ensureOpen();
+    conn
+      .prepare(
+        `INSERT INTO stalls (id, name, price, hpp, description, image_url, is_active)
+         VALUES (?, ?, ?, ?, ?, ?, ?)
+         ON CONFLICT(id) DO UPDATE SET
+           name=excluded.name,
+           price=excluded.price,
+           hpp=excluded.hpp,
+           description=excluded.description,
+           image_url=excluded.image_url,
+           is_active=excluded.is_active`
+      )
+      .run(
+        stall.id,
+        stall.name,
+        Number(stall.price),
+        Number(stall.hpp || 0),
+        stall.description || '',
+        stall.imageUrl || '',
+        stall.isActive === false ? 0 : 1
+      );
+    return mapStallRow(conn.prepare('SELECT * FROM stalls WHERE id = ?').get(stall.id));
   }
 
   function upsertPackageSync(pkg) {
@@ -446,6 +474,16 @@ export function createSqliteStore(sqlitePath, { seedDemoOrders = true } = {}) {
     },
     async listStalls() {
       return ensureOpen().prepare('SELECT * FROM stalls ORDER BY rowid ASC').all().map(mapStallRow);
+    },
+    async getStall(id) {
+      return mapStallRow(ensureOpen().prepare('SELECT * FROM stalls WHERE id = ?').get(id));
+    },
+    async upsertStall(stall) {
+      return upsertStallSync(stall);
+    },
+    async deleteStall(id) {
+      const res = ensureOpen().prepare('DELETE FROM stalls WHERE id = ?').run(id);
+      return res.changes > 0;
     },
     async listOrders() {
       return ensureOpen().prepare('SELECT * FROM orders ORDER BY created_at DESC, rowid DESC').all().map(mapOrderRow);

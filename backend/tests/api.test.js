@@ -372,4 +372,118 @@ describe('Sajian Catering Backend API & RBAC', () => {
       await prodStore.close();
     }
   });
+
+  it('supports Admin CRUD & photo upload (URL + base64 data URL) for Additional Menu (stalls) with RBAC enforcement', async () => {
+    const adminLogin = await request(app)
+      .post('/api/auth/login')
+      .send({ identifier: 'admin@sajiancatering.id', password: 'AdminFinal#2029' });
+    const adminToken = adminLogin.body.token;
+
+    // 1) Public bootstrap includes default imageUrl on stalls without exposing HPP
+    const bootRes = await request(app).get('/api/public/bootstrap');
+    expect(bootRes.status).toBe(200);
+    expect(bootRes.body.stalls.length).toBeGreaterThanOrEqual(5);
+    expect(bootRes.body.stalls[0].imageUrl).toMatch(/^images\/addons\//);
+    expect(bootRes.body.stalls[0].hpp).toBeUndefined();
+
+    // 2) Unauthenticated request rejected
+    const unauth = await request(app).post('/api/admin/stalls').send({
+      name: 'Dimsum Live',
+      price: 25000,
+      hpp: 12000,
+      description: 'Dimsum ayam udang kukus hangat',
+    });
+    expect(unauth.status).toBe(401);
+
+    // 3) Invalid HPP >= price rejected
+    const badMargin = await request(app)
+      .post('/api/admin/stalls')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Dimsum Live',
+        price: 20000,
+        hpp: 22000,
+        description: 'Dimsum ayam udang kukus hangat',
+      });
+    expect(badMargin.status).toBe(400);
+
+    // 4) Create Additional Menu with compressed data URL photo
+    const tinyPngDataUrl =
+      'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+ip1sAAAAASUVORK5CYII=';
+    const createRes = await request(app)
+      .post('/api/admin/stalls')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Dimsum Artisan Steamer',
+        price: 26000,
+        hpp: 13000,
+        description: 'Siomay udang, hakau, dan lumpia kulit tahu kukus hangat.',
+        imageUrl: tinyPngDataUrl,
+        isActive: true,
+      });
+    expect(createRes.status).toBe(201);
+    expect(createRes.body.stall.name).toBe('Dimsum Artisan Steamer');
+    expect(createRes.body.stall.imageUrl).toBe(tinyPngDataUrl);
+    const createdId = createRes.body.stall.id;
+
+    // 5) Update Additional Menu price & photo URL
+    const updateRes = await request(app)
+      .put(`/api/admin/stalls/${createdId}`)
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        name: 'Dimsum Artisan Premium',
+        price: 29000,
+        hpp: 14000,
+        description: 'Dimsum premium kukus langsung di tempat.',
+        imageUrl: 'https://example.com/dimsum-premium.jpg',
+        isActive: true,
+      });
+    expect(updateRes.status).toBe(200);
+    expect(updateRes.body.stall.price).toBe(29000);
+    expect(updateRes.body.stall.imageUrl).toBe('https://example.com/dimsum-premium.jpg');
+
+    // 6) Verify visible in public bootstrap
+    const bootAfter = await request(app).get('/api/public/bootstrap');
+    const found = bootAfter.body.stalls.find((s) => s.id === createdId);
+    expect(found?.name).toBe('Dimsum Artisan Premium');
+    expect(found?.imageUrl).toBe('https://example.com/dimsum-premium.jpg');
+
+    // 7) Delete Additional Menu
+    const delRes = await request(app)
+      .delete(`/api/admin/stalls/${createdId}`)
+      .set('Authorization', `Bearer ${adminToken}`);
+    expect(delRes.status).toBe(200);
+    expect(delRes.body.ok).toBe(true);
+
+    // 8) Update full Admin settings including Chefs & Display Frame Settings
+    const bootNow = await request(app).get('/api/public/bootstrap');
+    const settingsRes = await request(app)
+      .put('/api/admin/settings')
+      .set('Authorization', `Bearer ${adminToken}`)
+      .send({
+        business: bootNow.body.config.business,
+        displaySettings: {
+          frameStyle: 'organic-arch',
+          plateRim: 'emerald-gold',
+          showOrbitRing: true,
+        },
+        chefs: [
+          {
+            id: 'chef-master-1',
+            name: 'Chef Nusantara Utama',
+            title: 'Master Culinary Director',
+            specialty: 'Prasmanan & Tumpeng Keraton',
+            quote: 'Racikan autentik penuh cita rasa.',
+            photoUrl: 'https://example.com/chef.jpg',
+          },
+        ],
+      });
+    expect(settingsRes.status).toBe(200);
+    expect(settingsRes.body.config.displaySettings.frameStyle).toBe('organic-arch');
+    expect(settingsRes.body.config.chefs[0].name).toBe('Chef Nusantara Utama');
+
+    const bootAfterSettings = await request(app).get('/api/public/bootstrap');
+    expect(bootAfterSettings.body.config.displaySettings.plateRim).toBe('emerald-gold');
+    expect(bootAfterSettings.body.config.chefs[0].name).toBe('Chef Nusantara Utama');
+  });
 });

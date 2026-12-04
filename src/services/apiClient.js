@@ -83,6 +83,11 @@ export function createApiClient(getBaseUrl, getToken) {
       call(`/api/admin/packages/${encodeURIComponent(id)}`, { method: 'PUT', body: pkg }),
     deletePackage: (id) =>
       call(`/api/admin/packages/${encodeURIComponent(id)}`, { method: 'DELETE' }),
+    createStall: (stall) => call('/api/admin/stalls', { method: 'POST', body: stall }),
+    updateStall: (id, stall) =>
+      call(`/api/admin/stalls/${encodeURIComponent(id)}`, { method: 'PUT', body: stall }),
+    deleteStall: (id) =>
+      call(`/api/admin/stalls/${encodeURIComponent(id)}`, { method: 'DELETE' }),
     updateBusinessSettings: (payload) => call('/api/admin/settings', { method: 'PUT', body: payload }),
     getDeveloperState: () => call('/api/developer/state'),
     updateDeveloperConfig: (payload) => call('/api/developer/config', { method: 'PUT', body: payload }),

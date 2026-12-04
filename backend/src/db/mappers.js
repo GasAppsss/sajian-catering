@@ -45,6 +45,7 @@ export function mapStallRow(row) {
     price: Number(row.price),
     hpp: Number(row.hpp),
     description: row.description,
+    imageUrl: row.image_url || '',
     isActive: Boolean(row.is_active),
   };
 }
